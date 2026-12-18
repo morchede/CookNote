@@ -41,3 +41,11 @@ example
 # generated native folders
 /ios
 /android
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Temporary backups
+package-lock.backup.json

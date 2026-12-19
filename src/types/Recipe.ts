@@ -7,8 +7,9 @@ export type Recipe = {
   title: string;
   category: Category;
   difficulty: Difficulty;
-  durationMinutes: number;
-  baseServings: number;
+  durationMin: number;
+  /** Nombre de personnes pour lesquelles les quantités sont écrites. */
+  servings: number;
   /** Nom de fichier (image du catalogue ou photo copiée dans le dossier documents). */
   image: string;
   ingredients: Ingredient[];

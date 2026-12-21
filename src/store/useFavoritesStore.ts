@@ -9,6 +9,8 @@ export type FavoritesState = {
 
 export type FavoritesActions = {
   toggleFavorite: (userId: string, recipeId: string) => void;
+  /** Retire un favori s'il existe (utilisé à la suppression d'une recette créée). */
+  removeFavorite: (userId: string, recipeId: string) => void;
 };
 
 export type FavoritesStore = FavoritesState & FavoritesActions;
@@ -28,6 +30,15 @@ export const useFavoritesStore = create<FavoritesStore>()(
             ? current.filter((id) => id !== recipeId)
             : [...current, recipeId];
           return { favoritesByUser: { ...state.favoritesByUser, [userId]: next } };
+        }),
+
+      removeFavorite: (userId, recipeId) =>
+        set((state) => {
+          const current = state.favoritesByUser[userId];
+          if (!current?.includes(recipeId)) return state;
+          return {
+            favoritesByUser: { ...state.favoritesByUser, [userId]: current.filter((id) => id !== recipeId) },
+          };
         }),
     }),
     {

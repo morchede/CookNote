@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
 import { useCurrentUserId } from '@/hooks/useCurrentUserId';
 import { selectIsFavorite, useFavoritesStore } from '@/store/useFavoritesStore';
 import { useRecipesStore } from '@/store/useRecipesStore';
-import type { Category, Difficulty } from '@/types';
+import { CATEGORY_LABELS, DIFFICULTY_LABELS } from '@/utils/categories';
 import { scaleQuantity } from '@/utils/scaleQuantity';
 
 type Props = {
@@ -14,20 +14,10 @@ type Props = {
 const MIN_SERVINGS = 1;
 const MAX_SERVINGS = 8;
 
-// Record<Category, string> : ajouter « boisson » à l'union Category fait signaler ce fichier.
-const CATEGORY_LABELS: Record<Category, string> = {
-  entree: 'Entrée',
-  plat: 'Plat',
-  dessert: 'Dessert',
-  'petit-dejeuner': 'Petit-déjeuner',
-  snack: 'Snack',
-};
-
-const DIFFICULTY_LABELS: Record<Difficulty, string> = {
-  facile: 'Facile',
-  moyen: 'Moyen',
-  difficile: 'Difficile',
-};
+/** Photo choisie par l'utilisateur (URI) et non image du catalogue (nom de fichier). */
+function isPhotoUri(image: string): boolean {
+  return image.startsWith('file:') || image.startsWith('content:');
+}
 
 /** 2 → « 2 », 0.5 → « 0.5 », 0.33 → « 0.33 ». */
 function displayQuantity(value: number): string {
@@ -57,8 +47,8 @@ export default function RecipeDetailScreen({ recipeId }: Props) {
 
   useEffect(() => {
     setChosenServings(null);
-    void loadRecipe(recipeId);
-  }, [recipeId, loadRecipe]);
+    void loadRecipe(recipeId, userId);
+  }, [recipeId, userId, loadRecipe]);
 
   if (status === 'loading' || status === 'idle') {
     return (
@@ -81,7 +71,7 @@ export default function RecipeDetailScreen({ recipeId }: Props) {
             : (error?.message ?? 'Impossible de charger la recette.')}
         </Text>
         {error?.kind !== 'not-found' ? (
-          <Pressable style={styles.button} onPress={() => void loadRecipe(recipeId)}>
+          <Pressable style={styles.button} onPress={() => void loadRecipe(recipeId, userId)}>
             <Text style={styles.buttonText}>Réessayer</Text>
           </Pressable>
         ) : null}
@@ -93,10 +83,14 @@ export default function RecipeDetailScreen({ recipeId }: Props) {
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      {/* TODO : remplacer par l'image par défaut du catalogue (le champ image est un nom de fichier). */}
-      <View style={styles.imagePlaceholder}>
-        <Text style={styles.imageText}>{recipe.title.charAt(0)}</Text>
-      </View>
+      {/* Photo d'une recette créée (URI). TODO : image par défaut du catalogue (nom de fichier). */}
+      {isPhotoUri(recipe.image) ? (
+        <Image source={{ uri: recipe.image }} style={styles.image} resizeMode="cover" />
+      ) : (
+        <View style={styles.imagePlaceholder}>
+          <Text style={styles.imageText}>{recipe.title.charAt(0)}</Text>
+        </View>
+      )}
 
       <View style={styles.titleRow}>
         <Text style={styles.title}>{recipe.title}</Text>
@@ -167,6 +161,7 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 },
   muted: { color: '#666', textAlign: 'center' },
   errorTitle: { fontSize: 18, fontWeight: '700' },
+  image: { height: 160, borderRadius: 12 },
   imagePlaceholder: { height: 160, borderRadius: 12, backgroundColor: '#ffe0b2', alignItems: 'center', justifyContent: 'center' },
   imageText: { fontSize: 64, color: '#e65100', fontWeight: '700' },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },

@@ -1,7 +1,9 @@
 import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
 import { RecipeNotFoundError } from '@/repositories/errors';
 import { recipeRepository } from '@/repositories/recipeRepository';
-import type { Recipe } from '@/types';
+import type { Recipe, RecipeInput } from '@/types';
+import { storage } from './storage';
 
 export type RecipesStatus = 'idle' | 'loading' | 'success' | 'error';
 
@@ -18,6 +20,8 @@ export type RecipesState = {
   selectedRecipe: Recipe | null;
   detailStatus: RecipesStatus;
   detailError: RecipeDetailError | null;
+  /** Recettes créées par chaque utilisateur (persisté). */
+  customRecipes: Record<string, Recipe[]>;
 };
 
 export type RecipesActions = {
@@ -26,8 +30,15 @@ export type RecipesActions = {
   loadDaily: () => Promise<void>;
   /** Relance le chargement après une erreur. */
   retry: () => Promise<void>;
-  /** Charge une recette par identifiant pour l'écran de détail. */
-  loadRecipe: (recipeId: string) => Promise<void>;
+  /**
+   * Charge une recette pour l'écran de détail. Avec userId, cherche d'abord parmi
+   * les recettes créées par cet utilisateur, puis dans le catalogue.
+   */
+  loadRecipe: (recipeId: string, userId?: string | null) => Promise<void>;
+  /** Crée une recette personnelle et renvoie son identifiant (u-<timestamp>). */
+  addCustomRecipe: (userId: string, input: RecipeInput) => string;
+  updateCustomRecipe: (userId: string, recipeId: string, input: RecipeInput) => void;
+  deleteCustomRecipe: (userId: string, recipeId: string) => void;
 };
 
 export type RecipesStore = RecipesState & RecipesActions;
@@ -36,61 +47,123 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : 'Erreur inconnue.';
 }
 
+/** Référence stable pour un utilisateur sans recette créée. */
+export const EMPTY_RECIPES: readonly Recipe[] = [];
+
+export const selectCustomRecipes =
+  (userId: string | null) =>
+  (state: RecipesStore): readonly Recipe[] =>
+    (userId !== null ? state.customRecipes[userId] : undefined) ?? EMPTY_RECIPES;
+
+/** Identifiant u-<timestamp>, décalé d'une milliseconde tant qu'il existe déjà (tous utilisateurs confondus). */
+function generateCustomId(customRecipes: Record<string, Recipe[]>): string {
+  const used = new Set(Object.values(customRecipes).flatMap((list) => list.map((r) => r.id)));
+  let timestamp = Date.now();
+  while (used.has(`u-${timestamp}`)) timestamp += 1;
+  return `u-${timestamp}`;
+}
+
 // Pour ignorer la réponse d'une requête de détail devenue obsolète (l'utilisateur a changé de recette).
 let latestDetailRequest = 0;
 
-// Le catalogue n'est pas persisté : il vient du JSON via le repository.
-export const useRecipesStore = create<RecipesStore>()((set, get) => ({
-  catalog: [],
-  dailyRecipe: null,
-  status: 'idle',
-  error: null,
-  selectedRecipe: null,
-  detailStatus: 'idle',
-  detailError: null,
+// Seules les recettes créées sont persistées ; le catalogue vient du JSON via le repository.
+export const useRecipesStore = create<RecipesStore>()(
+  persist(
+    (set, get) => ({
+      catalog: [],
+      dailyRecipe: null,
+      status: 'idle',
+      error: null,
+      selectedRecipe: null,
+      detailStatus: 'idle',
+      detailError: null,
+      customRecipes: {},
 
-  loadCatalog: async () => {
-    set({ status: 'loading', error: null });
-    try {
-      const catalog = await recipeRepository.getAll();
-      set({ catalog, status: 'success' });
-    } catch (error) {
-      set({ status: 'error', error: messageOf(error) });
-    }
-  },
+      loadCatalog: async () => {
+        set({ status: 'loading', error: null });
+        try {
+          const catalog = await recipeRepository.getAll();
+          set({ catalog, status: 'success' });
+        } catch (error) {
+          set({ status: 'error', error: messageOf(error) });
+        }
+      },
 
-  loadDaily: async () => {
-    set({ status: 'loading', error: null });
-    try {
-      const dailyRecipe = await recipeRepository.getRandom(get().dailyRecipe?.id);
-      set({ dailyRecipe, status: 'success' });
-    } catch (error) {
-      set({ status: 'error', error: messageOf(error) });
-    }
-  },
+      loadDaily: async () => {
+        set({ status: 'loading', error: null });
+        try {
+          const dailyRecipe = await recipeRepository.getRandom(get().dailyRecipe?.id);
+          set({ dailyRecipe, status: 'success' });
+        } catch (error) {
+          set({ status: 'error', error: messageOf(error) });
+        }
+      },
 
-  retry: async () => {
-    await get().loadCatalog();
-    if (get().status === 'success') await get().loadDaily();
-  },
+      retry: async () => {
+        await get().loadCatalog();
+        if (get().status === 'success') await get().loadDaily();
+      },
 
-  loadRecipe: async (recipeId) => {
-    latestDetailRequest += 1;
-    const requestId = latestDetailRequest;
-    set({ selectedRecipe: null, detailStatus: 'loading', detailError: null });
-    try {
-      const recipe = await recipeRepository.getById(recipeId);
-      if (requestId !== latestDetailRequest) return;
-      set({ selectedRecipe: recipe, detailStatus: 'success' });
-    } catch (error) {
-      if (requestId !== latestDetailRequest) return;
-      set({
-        detailStatus: 'error',
-        detailError:
-          error instanceof RecipeNotFoundError
-            ? { kind: 'not-found', recipeId: error.recipeId }
-            : { kind: 'failed', message: messageOf(error) },
-      });
-    }
-  },
-}));
+      loadRecipe: async (recipeId, userId) => {
+        latestDetailRequest += 1;
+        const requestId = latestDetailRequest;
+
+        const own = userId ? get().customRecipes[userId]?.find((r) => r.id === recipeId) : undefined;
+        if (own) {
+          set({ selectedRecipe: own, detailStatus: 'success', detailError: null });
+          return;
+        }
+
+        set({ selectedRecipe: null, detailStatus: 'loading', detailError: null });
+        try {
+          const recipe = await recipeRepository.getById(recipeId);
+          if (requestId !== latestDetailRequest) return;
+          set({ selectedRecipe: recipe, detailStatus: 'success' });
+        } catch (error) {
+          if (requestId !== latestDetailRequest) return;
+          set({
+            detailStatus: 'error',
+            detailError:
+              error instanceof RecipeNotFoundError
+                ? { kind: 'not-found', recipeId: error.recipeId }
+                : { kind: 'failed', message: messageOf(error) },
+          });
+        }
+      },
+
+      addCustomRecipe: (userId, input) => {
+        const recipe: Recipe = { ...input, id: generateCustomId(get().customRecipes) };
+        set((state) => ({
+          customRecipes: {
+            ...state.customRecipes,
+            [userId]: [...(state.customRecipes[userId] ?? []), recipe],
+          },
+        }));
+        return recipe.id;
+      },
+
+      updateCustomRecipe: (userId, recipeId, input) =>
+        set((state) => ({
+          customRecipes: {
+            ...state.customRecipes,
+            [userId]: (state.customRecipes[userId] ?? []).map((r) =>
+              r.id === recipeId ? { ...input, id: recipeId } : r,
+            ),
+          },
+        })),
+
+      deleteCustomRecipe: (userId, recipeId) =>
+        set((state) => ({
+          customRecipes: {
+            ...state.customRecipes,
+            [userId]: (state.customRecipes[userId] ?? []).filter((r) => r.id !== recipeId),
+          },
+        })),
+    }),
+    {
+      name: 'cooknote-recipes',
+      storage,
+      partialize: (state) => ({ customRecipes: state.customRecipes }),
+    },
+  ),
+);

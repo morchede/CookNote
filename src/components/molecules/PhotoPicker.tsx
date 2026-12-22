@@ -1,13 +1,20 @@
-import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { launchImageLibrary } from 'react-native-image-picker';
+import CameraCaptureScreen from '@/screens/CameraCaptureScreen';
+import { resolveImageUri } from '@/utils/photoStorage';
 
 type Props = {
-  /** URI (ou nom de fichier) de la photo choisie ; chaîne vide = aucune. */
+  /** Nom de fichier d'une photo stockée, URI temporaire fraîchement choisie, ou chaîne vide. */
   value: string;
+  /** Reçoit l'URI temporaire choisie (caméra ou galerie) ou '' si on retire la photo. */
   onChange: (uri: string) => void;
 };
 
 export default function PhotoPicker({ value, onChange }: Props) {
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const previewUri = resolveImageUri(value);
+
   const pickFromGallery = async () => {
     const response = await launchImageLibrary({ mediaType: 'photo', selectionLimit: 1, quality: 0.8 });
     if (response.didCancel) return;
@@ -21,24 +28,36 @@ export default function PhotoPicker({ value, onChange }: Props) {
 
   return (
     <View style={styles.container}>
-      {value.length > 0 ? (
-        <Image source={{ uri: value }} style={styles.preview} resizeMode="cover" />
+      {previewUri !== null ? (
+        <Image source={{ uri: previewUri }} style={styles.preview} resizeMode="cover" />
       ) : (
         <View style={[styles.preview, styles.empty]}>
           <Text style={styles.emptyText}>Aucune photo</Text>
         </View>
       )}
       <View style={styles.actions}>
+        <Pressable style={styles.button} onPress={() => setCameraOpen(true)}>
+          <Text style={styles.buttonText}>Caméra</Text>
+        </Pressable>
         <Pressable style={styles.button} onPress={() => void pickFromGallery()}>
           <Text style={styles.buttonText}>Galerie</Text>
         </Pressable>
-        {/* TODO(J7) : bouton « Caméra » (VisionCamera) à ajouter ici. */}
-        {value.length > 0 ? (
+        {previewUri !== null ? (
           <Pressable style={[styles.button, styles.secondary]} onPress={() => onChange('')}>
             <Text style={styles.secondaryText}>Retirer</Text>
           </Pressable>
         ) : null}
       </View>
+
+      <Modal visible={cameraOpen} animationType="slide" onRequestClose={() => setCameraOpen(false)}>
+        <CameraCaptureScreen
+          onCancel={() => setCameraOpen(false)}
+          onCaptured={(uri) => {
+            setCameraOpen(false);
+            onChange(uri);
+          }}
+        />
+      </Modal>
     </View>
   );
 }

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
+import StateMessage from '@/components/molecules/StateMessage';
 import { useCurrentUserId } from '@/hooks/useCurrentUserId';
 import { selectFavoriteIds, useFavoritesStore } from '@/store/useFavoritesStore';
 import { selectCustomRecipes, useRecipesStore } from '@/store/useRecipesStore';
@@ -71,32 +72,28 @@ export default function MyRecipesScreen({ onOpenRecipe, onCreate, onEdit }: Prop
       ) : null}
 
       {catalogLoading ? (
-        <View style={styles.center}>
-          <ActivityIndicator size="large" />
-        </View>
+        <StateMessage kind="loading" message="Chargement de vos favoris…" />
       ) : catalogFailed ? (
-        <View style={styles.center}>
-          <Text style={styles.emptyTitle}>Impossible de charger vos favoris</Text>
-          <Pressable style={styles.createButton} onPress={() => void retry()}>
-            <Text style={styles.createText}>Réessayer</Text>
-          </Pressable>
-        </View>
+        <StateMessage kind="error" title="Impossible de charger vos favoris" onRetry={() => void retry()} />
       ) : (
         <FlatList
           data={data}
           keyExtractor={(recipe) => recipe.id}
           contentContainerStyle={data.length === 0 ? styles.emptyContainer : styles.list}
           ListEmptyComponent={
-            <View style={styles.center}>
-              <Text style={styles.emptyTitle}>
-                {segment === 'favorites' ? "Pas encore de favori" : "Vous n'avez créé aucune recette"}
-              </Text>
-              <Text style={styles.muted}>
-                {segment === 'favorites'
-                  ? 'Touchez le cœur sur une recette pour la retrouver ici.'
-                  : 'Touchez « Nouvelle recette » pour écrire la vôtre.'}
-              </Text>
-            </View>
+            segment === 'favorites' ? (
+              <StateMessage
+                kind="empty"
+                title="Pas encore de favori"
+                message="Touchez le cœur sur une recette pour la retrouver ici."
+              />
+            ) : (
+              <StateMessage
+                kind="empty"
+                title="Vous n'avez créé aucune recette"
+                message="Touchez « Nouvelle recette » pour écrire la vôtre."
+              />
+            )
           }
           renderItem={({ item }) => (
             <Pressable style={styles.card} onPress={() => onOpenRecipe(item.id)}>
@@ -141,8 +138,6 @@ const styles = StyleSheet.create({
   createText: { color: '#fff', fontWeight: '600' },
   list: { gap: 10 },
   emptyContainer: { flexGrow: 1 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 24 },
-  emptyTitle: { fontSize: 17, fontWeight: '700', textAlign: 'center' },
   muted: { color: '#666', textAlign: 'center' },
   card: { backgroundColor: '#fafafa', borderRadius: 10, padding: 14, gap: 4, borderWidth: 1, borderColor: '#eee' },
   cardTitle: { fontSize: 17, fontWeight: '700' },

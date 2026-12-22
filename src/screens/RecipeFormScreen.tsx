@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
+  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -13,6 +15,7 @@ import PhotoPicker from '@/components/molecules/PhotoPicker';
 import { useCurrentUserId } from '@/hooks/useCurrentUserId';
 import { useRecipesStore } from '@/store/useRecipesStore';
 import { CATEGORIES, CATEGORY_LABELS, DIFFICULTIES, DIFFICULTY_LABELS } from '@/utils/categories';
+import { deletePhoto, isTemporaryUri, persistPhoto } from '@/utils/photoStorage';
 import {
   draftFromRecipe,
   emptyDraft,
@@ -40,6 +43,7 @@ export default function RecipeFormScreen({ recipeId, onDone }: Props) {
 
   const [draft, setDraft] = useState<RecipeDraft>(() => (existing ? draftFromRecipe(existing) : emptyDraft()));
   const [submitted, setSubmitted] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   // Les erreurs s'affichent après la première tentative d'envoi, puis se mettent à jour en direct.
   const validation = useMemo(() => validateDraft(draft), [draft]);
@@ -63,14 +67,31 @@ export default function RecipeFormScreen({ recipeId, onDone }: Props) {
       ingredients: prev.ingredients.map((row) => (row.key === key ? { ...row, ...patch } : row)),
     }));
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     setSubmitted(true);
-    if (userId === null || validation.input === null) return;
-    if (existing) {
-      updateCustomRecipe(userId, existing.id, validation.input);
-      onDone(existing.id);
-    } else {
-      onDone(addCustomRecipe(userId, validation.input));
+    if (userId === null || validation.input === null || saving) return;
+    setSaving(true);
+    try {
+      // La photo choisie est une URI temporaire (cache) : on la copie dans le dossier documents
+      // et on ne stocke que le nom de fichier, qui reste valide après un redémarrage.
+      const image = isTemporaryUri(validation.input.image)
+        ? await persistPhoto(validation.input.image)
+        : validation.input.image;
+      const input = { ...validation.input, image };
+
+      if (existing) {
+        updateCustomRecipe(userId, existing.id, input);
+        if (existing.image !== image) void deletePhoto(existing.image);
+        setSaving(false);
+        onDone(existing.id);
+      } else {
+        const newId = addCustomRecipe(userId, input);
+        setSaving(false);
+        onDone(newId);
+      }
+    } catch {
+      setSaving(false);
+      Alert.alert('Photo', "Impossible d'enregistrer la photo. Réessayez ou choisissez une autre image.");
     }
   };
 
@@ -159,8 +180,12 @@ export default function RecipeFormScreen({ recipeId, onDone }: Props) {
           <Text style={styles.add}>+ Ajouter une étape</Text>
         </Pressable>
 
-        <Pressable style={styles.submit} onPress={handleSubmit}>
-          <Text style={styles.submitText}>{existing ? 'Enregistrer les modifications' : 'Créer la recette'}</Text>
+        <Pressable style={[styles.submit, saving && styles.saving]} onPress={() => void handleSubmit()} disabled={saving}>
+          {saving ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text style={styles.submitText}>{existing ? 'Enregistrer les modifications' : 'Créer la recette'}</Text>
+          )}
         </Pressable>
         {submitted && validation.input === null ? (
           <Text style={styles.error}>Corrigez les champs en rouge pour continuer.</Text>
@@ -214,5 +239,6 @@ const styles = StyleSheet.create({
   remove: { fontSize: 18, color: '#c62828', paddingHorizontal: 6 },
   add: { color: '#e65100', fontWeight: '600', marginTop: 6 },
   submit: { backgroundColor: '#e65100', padding: 14, borderRadius: 8, alignItems: 'center', marginTop: 24 },
+  saving: { opacity: 0.6 },
   submitText: { color: '#fff', fontSize: 16, fontWeight: '600' },
 });

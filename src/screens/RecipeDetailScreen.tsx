@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
+import StateMessage from '@/components/molecules/StateMessage';
 import { useCurrentUserId } from '@/hooks/useCurrentUserId';
 import { selectIsFavorite, useFavoritesStore } from '@/store/useFavoritesStore';
 import { useRecipesStore } from '@/store/useRecipesStore';
@@ -47,31 +48,25 @@ export default function RecipeDetailScreen({ recipeId }: Props) {
   }, [recipeId, userId, loadRecipe]);
 
   if (status === 'loading' || status === 'idle') {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" />
-        <Text style={styles.muted}>Chargement de la recette…</Text>
-      </View>
-    );
+    return <StateMessage kind="loading" message="Chargement de la recette…" />;
   }
 
   if (status === 'error' || !recipe) {
+    if (error?.kind === 'not-found') {
+      return (
+        <StateMessage
+          kind="empty"
+          title="Recette introuvable"
+          message={`Aucune recette ne correspond à l'identifiant « ${error.recipeId} ».`}
+        />
+      );
+    }
     return (
-      <View style={styles.center}>
-        <Text style={styles.errorTitle}>
-          {error?.kind === 'not-found' ? 'Recette introuvable' : 'Une erreur est survenue'}
-        </Text>
-        <Text style={styles.muted}>
-          {error?.kind === 'not-found'
-            ? `Aucune recette ne correspond à l'identifiant « ${error.recipeId} ».`
-            : (error?.message ?? 'Impossible de charger la recette.')}
-        </Text>
-        {error?.kind !== 'not-found' ? (
-          <Pressable style={styles.button} onPress={() => void loadRecipe(recipeId, userId)}>
-            <Text style={styles.buttonText}>Réessayer</Text>
-          </Pressable>
-        ) : null}
-      </View>
+      <StateMessage
+        kind="error"
+        message={error?.message ?? 'Impossible de charger la recette.'}
+        onRetry={() => void loadRecipe(recipeId, userId)}
+      />
     );
   }
 
@@ -155,9 +150,6 @@ export default function RecipeDetailScreen({ recipeId }: Props) {
 
 const styles = StyleSheet.create({
   container: { padding: 20, gap: 8 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 },
-  muted: { color: '#666', textAlign: 'center' },
-  errorTitle: { fontSize: 18, fontWeight: '700' },
   image: { height: 160, borderRadius: 12 },
   imagePlaceholder: { height: 160, borderRadius: 12, backgroundColor: '#ffe0b2', alignItems: 'center', justifyContent: 'center' },
   imageText: { fontSize: 64, color: '#e65100', fontWeight: '700' },

@@ -6,6 +6,7 @@ import { selectFavoriteIds, useFavoritesStore } from '@/store/useFavoritesStore'
 import { selectCustomRecipes, useRecipesStore } from '@/store/useRecipesStore';
 import type { Recipe } from '@/types';
 import { CATEGORY_LABELS, DIFFICULTY_LABELS } from '@/utils/categories';
+import { deletePhoto } from '@/utils/photoStorage';
 
 type Props = {
   onOpenRecipe: (recipeId: string) => void;
@@ -46,6 +47,7 @@ export default function MyRecipesScreen({ onOpenRecipe, onCreate, onEdit }: Prop
         onPress: () => {
           deleteCustomRecipe(userId, recipe.id);
           removeFavorite(userId, recipe.id);
+          void deletePhoto(recipe.image);
         },
       },
     ]);

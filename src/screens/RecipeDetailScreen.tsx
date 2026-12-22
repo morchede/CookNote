@@ -5,6 +5,7 @@ import { useCurrentUserId } from '@/hooks/useCurrentUserId';
 import { selectIsFavorite, useFavoritesStore } from '@/store/useFavoritesStore';
 import { useRecipesStore } from '@/store/useRecipesStore';
 import { CATEGORY_LABELS, DIFFICULTY_LABELS } from '@/utils/categories';
+import { resolveImageUri } from '@/utils/photoStorage';
 import { scaleQuantity } from '@/utils/scaleQuantity';
 
 type Props = {
@@ -13,11 +14,6 @@ type Props = {
 
 const MIN_SERVINGS = 1;
 const MAX_SERVINGS = 8;
-
-/** Photo choisie par l'utilisateur (URI) et non image du catalogue (nom de fichier). */
-function isPhotoUri(image: string): boolean {
-  return image.startsWith('file:') || image.startsWith('content:');
-}
 
 /** 2 → « 2 », 0.5 → « 0.5 », 0.33 → « 0.33 ». */
 function displayQuantity(value: number): string {
@@ -79,13 +75,14 @@ export default function RecipeDetailScreen({ recipeId }: Props) {
     );
   }
 
+  const imageUri = resolveImageUri(recipe.image);
   const servings = Math.min(MAX_SERVINGS, Math.max(MIN_SERVINGS, chosenServings ?? recipe.servings));
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      {/* Photo d'une recette créée (URI). TODO : image par défaut du catalogue (nom de fichier). */}
-      {isPhotoUri(recipe.image) ? (
-        <Image source={{ uri: recipe.image }} style={styles.image} resizeMode="cover" />
+      {/* Photo d'une recette créée (nom de fichier reconstruit en URI). TODO : image par défaut du catalogue. */}
+      {imageUri !== null ? (
+        <Image source={{ uri: imageUri }} style={styles.image} resizeMode="cover" />
       ) : (
         <View style={styles.imagePlaceholder}>
           <Text style={styles.imageText}>{recipe.title.charAt(0)}</Text>

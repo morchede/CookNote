@@ -7,6 +7,7 @@ import MyRecipesScreen from '@/screens/MyRecipesScreen';
 import RecipeDetailScreen from '@/screens/RecipeDetailScreen';
 import RecipeFormScreen from '@/screens/RecipeFormScreen';
 import RegisterScreen from '@/screens/RegisterScreen';
+import ShoppingScreen from '@/screens/ShoppingScreen';
 import AppLayout from '@/components/templates/AppLayout';
 import CategoryScreen from '@/screens/CategoryScreen';
 import DiscoverScreen from '@/screens/DiscoverScreen';
@@ -98,6 +99,15 @@ export function CategoryRoute({ navigation, route }: NativeStackScreenProps<Disc
         category={route.params.category}
         onOpenRecipe={(recipeId) => navigation.navigate('RecipeDetail', { recipeId })}
       />
+    </AppLayout>
+  );
+}
+
+export function ShoppingRoute() {
+  const root = useRootNavigation();
+  return (
+    <AppLayout title="Courses" keyboardAvoiding={false} onProfilePress={() => root.navigate('Profile')}>
+      <ShoppingScreen />
     </AppLayout>
   );
 }

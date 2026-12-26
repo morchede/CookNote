@@ -4,7 +4,7 @@ import { useCatalogBootstrap } from '@/hooks/useCatalogBootstrap';
 import DiscoverStack from './DiscoverStack';
 import JournalStack from './JournalStack';
 import MyRecipesStack from './MyRecipesStack';
-import { ShoppingPlaceholder } from './placeholders';
+import { ShoppingRoute } from './routes';
 import type { AppTabsParamList } from './types';
 
 const Tab = createBottomTabNavigator<AppTabsParamList>();
@@ -34,7 +34,7 @@ export default function AppTabs() {
       />
       <Tab.Screen
         name="ShoppingTab"
-        component={ShoppingPlaceholder}
+        component={ShoppingRoute}
         options={{
           title: 'Courses',
           tabBarIcon: ({ color, size }) => <Ionicons name="cart-outline" size={size} color={color} />,

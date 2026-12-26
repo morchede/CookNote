@@ -1,0 +1,68 @@
+// Adaptateurs : relient les écrans autonomes de Morched (qui reçoivent des callbacks) à la navigation typée.
+import type { ReactNode } from 'react';
+import { View } from 'react-native';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import LoginScreen from '@/screens/LoginScreen';
+import MyRecipesScreen from '@/screens/MyRecipesScreen';
+import RecipeDetailScreen from '@/screens/RecipeDetailScreen';
+import RecipeFormScreen from '@/screens/RecipeFormScreen';
+import RegisterScreen from '@/screens/RegisterScreen';
+import type { AuthStackParamList, MyRecipesStackParamList } from './types';
+
+/**
+ * Ces écrans n'utilisent pas encore le thème (couleurs en dur) : on leur impose un fond clair
+ * pour qu'ils restent lisibles en mode sombre.
+ * TODO(finitions, J8) : les passer au thème puis supprimer ce conteneur.
+ */
+function LightSurface({ children }: { children: ReactNode }) {
+  return <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>{children}</View>;
+}
+
+export function LoginRoute({ navigation }: NativeStackScreenProps<AuthStackParamList, 'Login'>) {
+  return (
+    <LightSurface>
+      <LoginScreen onGoToRegister={() => navigation.navigate('Register')} />
+    </LightSurface>
+  );
+}
+
+export function RegisterRoute({ navigation }: NativeStackScreenProps<AuthStackParamList, 'Register'>) {
+  return (
+    <LightSurface>
+      <RegisterScreen onGoToLogin={() => navigation.navigate('Login')} />
+    </LightSurface>
+  );
+}
+
+export function MyRecipesRoute({ navigation }: NativeStackScreenProps<MyRecipesStackParamList, 'MyRecipes'>) {
+  return (
+    <LightSurface>
+      <MyRecipesScreen
+        onOpenRecipe={(recipeId) => navigation.navigate('RecipeDetail', { recipeId })}
+        onCreate={() => navigation.navigate('RecipeForm')}
+        onEdit={(recipeId) => navigation.navigate('RecipeForm', { recipeId })}
+      />
+    </LightSurface>
+  );
+}
+
+export function RecipeFormRoute({ navigation, route }: NativeStackScreenProps<MyRecipesStackParamList, 'RecipeForm'>) {
+  return (
+    <LightSurface>
+      <RecipeFormScreen
+        recipeId={route.params?.recipeId}
+        // replace : après l'enregistrement, « retour » ne ramène pas au formulaire.
+        onDone={(recipeId) => navigation.replace('RecipeDetail', { recipeId })}
+      />
+    </LightSurface>
+  );
+}
+
+/** Utilisé par les deux stacks (Découvrir et Mes recettes) : seul route.params.recipeId compte. */
+export function RecipeDetailRoute({ route }: { route: { params: { recipeId: string } } }) {
+  return (
+    <LightSurface>
+      <RecipeDetailScreen recipeId={route.params.recipeId} />
+    </LightSurface>
+  );
+}

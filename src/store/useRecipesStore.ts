@@ -31,6 +31,11 @@ export type RecipesActions = {
   /** Relance le chargement après une erreur. */
   retry: () => Promise<void>;
   /**
+   * Recherche (titre et ingrédients) via le repository. Ne modifie pas le store : l'écran garde les
+   * résultats et ignore les réponses devenues obsolètes.
+   */
+  searchRecipes: (query: string) => Promise<Recipe[]>;
+  /**
    * Charge une recette pour l'écran de détail. Avec userId, cherche d'abord parmi
    * les recettes créées par cet utilisateur, puis dans le catalogue.
    */
@@ -103,6 +108,8 @@ export const useRecipesStore = create<RecipesStore>()(
         await get().loadCatalog();
         if (get().status === 'success') await get().loadDaily();
       },
+
+      searchRecipes: (query) => recipeRepository.search(query),
 
       loadRecipe: async (recipeId, userId) => {
         latestDetailRequest += 1;

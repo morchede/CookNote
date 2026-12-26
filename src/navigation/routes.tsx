@@ -8,8 +8,11 @@ import RecipeDetailScreen from '@/screens/RecipeDetailScreen';
 import RecipeFormScreen from '@/screens/RecipeFormScreen';
 import RegisterScreen from '@/screens/RegisterScreen';
 import AppLayout from '@/components/templates/AppLayout';
+import CategoryScreen from '@/screens/CategoryScreen';
+import DiscoverScreen from '@/screens/DiscoverScreen';
+import { CATEGORY_LABELS } from '@/utils/categories';
 import { useRootNavigation } from './useRootNavigation';
-import type { AuthStackParamList, MyRecipesStackParamList } from './types';
+import type { AuthStackParamList, DiscoverStackParamList, MyRecipesStackParamList } from './types';
 
 /**
  * Connexion, inscription et formulaire n'utilisent pas encore le thème (couleurs en dur) : on leur impose
@@ -72,6 +75,29 @@ export function RecipeDetailRoute({
   return (
     <AppLayout title="Recette" keyboardAvoiding={false} onBack={navigation.goBack}>
       <RecipeDetailScreen recipeId={route.params.recipeId} />
+    </AppLayout>
+  );
+}
+
+export function DiscoverRoute({ navigation }: NativeStackScreenProps<DiscoverStackParamList, 'Discover'>) {
+  const root = useRootNavigation();
+  return (
+    <AppLayout title="Découvrir" keyboardAvoiding={false} onProfilePress={() => root.navigate('Profile')}>
+      <DiscoverScreen
+        onOpenRecipe={(recipeId) => navigation.navigate('RecipeDetail', { recipeId })}
+        onOpenCategory={(category) => navigation.navigate('Category', { category })}
+      />
+    </AppLayout>
+  );
+}
+
+export function CategoryRoute({ navigation, route }: NativeStackScreenProps<DiscoverStackParamList, 'Category'>) {
+  return (
+    <AppLayout title={CATEGORY_LABELS[route.params.category]} keyboardAvoiding={false} onBack={navigation.goBack}>
+      <CategoryScreen
+        category={route.params.category}
+        onOpenRecipe={(recipeId) => navigation.navigate('RecipeDetail', { recipeId })}
+      />
     </AppLayout>
   );
 }

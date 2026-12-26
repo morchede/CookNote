@@ -7,12 +7,14 @@ import MyRecipesScreen from '@/screens/MyRecipesScreen';
 import RecipeDetailScreen from '@/screens/RecipeDetailScreen';
 import RecipeFormScreen from '@/screens/RecipeFormScreen';
 import RegisterScreen from '@/screens/RegisterScreen';
+import AppLayout from '@/components/templates/AppLayout';
+import { useRootNavigation } from './useRootNavigation';
 import type { AuthStackParamList, MyRecipesStackParamList } from './types';
 
 /**
- * Ces écrans n'utilisent pas encore le thème (couleurs en dur) : on leur impose un fond clair
- * pour qu'ils restent lisibles en mode sombre.
- * TODO(finitions, J8) : les passer au thème puis supprimer ce conteneur.
+ * Connexion, inscription et formulaire n'utilisent pas encore le thème (couleurs en dur) : on leur impose
+ * un fond clair pour qu'ils restent lisibles en mode sombre.
+ * TODO(finitions, J8) : les passer au thème (atomes Input / Button) puis supprimer ce conteneur.
  */
 function LightSurface({ children }: { children: ReactNode }) {
   return <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>{children}</View>;
@@ -35,14 +37,15 @@ export function RegisterRoute({ navigation }: NativeStackScreenProps<AuthStackPa
 }
 
 export function MyRecipesRoute({ navigation }: NativeStackScreenProps<MyRecipesStackParamList, 'MyRecipes'>) {
+  const root = useRootNavigation();
   return (
-    <LightSurface>
+    <AppLayout title="Mes recettes" keyboardAvoiding={false} onProfilePress={() => root.navigate('Profile')}>
       <MyRecipesScreen
         onOpenRecipe={(recipeId) => navigation.navigate('RecipeDetail', { recipeId })}
         onCreate={() => navigation.navigate('RecipeForm')}
         onEdit={(recipeId) => navigation.navigate('RecipeForm', { recipeId })}
       />
-    </LightSurface>
+    </AppLayout>
   );
 }
 
@@ -59,10 +62,16 @@ export function RecipeFormRoute({ navigation, route }: NativeStackScreenProps<My
 }
 
 /** Utilisé par les deux stacks (Découvrir et Mes recettes) : seul route.params.recipeId compte. */
-export function RecipeDetailRoute({ route }: { route: { params: { recipeId: string } } }) {
+export function RecipeDetailRoute({
+  route,
+  navigation,
+}: {
+  route: { params: { recipeId: string } };
+  navigation: { goBack: () => void };
+}) {
   return (
-    <LightSurface>
+    <AppLayout title="Recette" keyboardAvoiding={false} onBack={navigation.goBack}>
       <RecipeDetailScreen recipeId={route.params.recipeId} />
-    </LightSurface>
+    </AppLayout>
   );
 }

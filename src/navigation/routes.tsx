@@ -11,9 +11,12 @@ import ShoppingScreen from '@/screens/ShoppingScreen';
 import AppLayout from '@/components/templates/AppLayout';
 import CategoryScreen from '@/screens/CategoryScreen';
 import DiscoverScreen from '@/screens/DiscoverScreen';
+import EntryDetailScreen from '@/screens/EntryDetailScreen';
+import JournalScreen from '@/screens/JournalScreen';
+import NewEntryScreen from '@/screens/NewEntryScreen';
 import { CATEGORY_LABELS } from '@/utils/categories';
 import { useRootNavigation } from './useRootNavigation';
-import type { AuthStackParamList, DiscoverStackParamList, MyRecipesStackParamList } from './types';
+import type { AuthStackParamList, DiscoverStackParamList, JournalStackParamList, MyRecipesStackParamList } from './types';
 
 /**
  * Connexion, inscription et formulaire n'utilisent pas encore le thème (couleurs en dur) : on leur impose
@@ -108,6 +111,40 @@ export function ShoppingRoute() {
   return (
     <AppLayout title="Courses" keyboardAvoiding={false} onProfilePress={() => root.navigate('Profile')}>
       <ShoppingScreen />
+    </AppLayout>
+  );
+}
+
+export function JournalRoute({ navigation }: NativeStackScreenProps<JournalStackParamList, 'Journal'>) {
+  const root = useRootNavigation();
+  return (
+    <AppLayout title="Carnet" keyboardAvoiding={false} onProfilePress={() => root.navigate('Profile')}>
+      <JournalScreen
+        onOpenEntry={(entryId) => navigation.navigate('EntryDetail', { entryId })}
+        onNewEntry={() => navigation.navigate('NewEntry')}
+      />
+    </AppLayout>
+  );
+}
+
+export function NewEntryRoute({ navigation, route }: NativeStackScreenProps<JournalStackParamList, 'NewEntry'>) {
+  const root = useRootNavigation();
+  return (
+    <AppLayout title="Nouvelle entrée" scroll onBack={navigation.goBack}>
+      <NewEntryScreen
+        recipeId={route.params?.recipeId}
+        onScan={() => root.navigate('Scan')}
+        // replace : après l'enregistrement, « retour » ne ramène pas au formulaire.
+        onDone={(entryId) => navigation.replace('EntryDetail', { entryId })}
+      />
+    </AppLayout>
+  );
+}
+
+export function EntryDetailRoute({ navigation, route }: NativeStackScreenProps<JournalStackParamList, 'EntryDetail'>) {
+  return (
+    <AppLayout title="Entrée du carnet" keyboardAvoiding={false} onBack={navigation.goBack}>
+      <EntryDetailScreen entryId={route.params.entryId} onDeleted={navigation.goBack} />
     </AppLayout>
   );
 }

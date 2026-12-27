@@ -2,12 +2,10 @@
 // que la navigation typée fonctionne. Remplacés un par un par les vrais écrans (Jours 4 à 8).
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Button, Text } from '@/components/atoms';
 import AppLayout from '@/components/templates/AppLayout';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useTheme } from '@/theme/ThemeContext';
-import type { JournalStackParamList } from './types';
 import { useRootNavigation } from './useRootNavigation';
 
 type Action = { label: string; onPress: () => void };
@@ -49,37 +47,6 @@ function PlaceholderView({ name, params, actions = [], children, showProfile = f
       <View style={{ height: theme.spacing.md }} />
     </AppLayout>
   );
-}
-
-export function JournalPlaceholder({ navigation }: NativeStackScreenProps<JournalStackParamList, 'Journal'>) {
-  const root = useRootNavigation();
-  return (
-    <PlaceholderView
-      name="Carnet"
-      showProfile
-      actions={[
-        { label: 'Nouvelle entrée', onPress: () => navigation.navigate('NewEntry') },
-        { label: 'Détail de l’entrée e-1', onPress: () => navigation.navigate('EntryDetail', { entryId: 'e-1' }) },
-        { label: 'Scanner un QR code (modale)', onPress: () => root.navigate('Scan') },
-      ]}
-    />
-  );
-}
-
-export function NewEntryPlaceholder({ route, navigation }: NativeStackScreenProps<JournalStackParamList, 'NewEntry'>) {
-  const root = useRootNavigation();
-  return (
-    <PlaceholderView
-      name="Nouvelle entrée"
-      params={route.params}
-      onBack={navigation.goBack}
-      actions={[{ label: 'Scanner un QR code (modale)', onPress: () => root.navigate('Scan') }]}
-    />
-  );
-}
-
-export function EntryDetailPlaceholder({ route, navigation }: NativeStackScreenProps<JournalStackParamList, 'EntryDetail'>) {
-  return <PlaceholderView name="Détail de l’entrée" params={route.params} onBack={navigation.goBack} />;
 }
 
 export function ScanPlaceholder() {

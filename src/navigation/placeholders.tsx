@@ -7,7 +7,7 @@ import { Button, Text } from '@/components/atoms';
 import AppLayout from '@/components/templates/AppLayout';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useTheme } from '@/theme/ThemeContext';
-import type { DiscoverStackParamList, JournalStackParamList } from './types';
+import type { JournalStackParamList } from './types';
 import { useRootNavigation } from './useRootNavigation';
 
 type Action = { label: string; onPress: () => void };
@@ -48,30 +48,6 @@ function PlaceholderView({ name, params, actions = [], children, showProfile = f
       {children}
       <View style={{ height: theme.spacing.md }} />
     </AppLayout>
-  );
-}
-
-export function DiscoverPlaceholder({ navigation }: NativeStackScreenProps<DiscoverStackParamList, 'Discover'>) {
-  return (
-    <PlaceholderView
-      name="Découvrir"
-      showProfile
-      actions={[
-        { label: 'Catégorie « plat »', onPress: () => navigation.navigate('Category', { category: 'plat' }) },
-        { label: 'Détail de la recette r-001', onPress: () => navigation.navigate('RecipeDetail', { recipeId: 'r-001' }) },
-      ]}
-    />
-  );
-}
-
-export function CategoryPlaceholder({ route, navigation }: NativeStackScreenProps<DiscoverStackParamList, 'Category'>) {
-  return (
-    <PlaceholderView
-      name={`Catégorie : ${route.params.category}`}
-      params={route.params}
-      onBack={navigation.goBack}
-      actions={[{ label: 'Détail de la recette r-001', onPress: () => navigation.navigate('RecipeDetail', { recipeId: 'r-001' }) }]}
-    />
   );
 }
 

@@ -1,6 +1,5 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { CategoryPlaceholder, DiscoverPlaceholder } from './placeholders';
-import { RecipeDetailRoute } from './routes';
+import { CategoryRoute, DiscoverRoute, RecipeDetailRoute } from './routes';
 import type { DiscoverStackParamList } from './types';
 
 const Stack = createNativeStackNavigator<DiscoverStackParamList>();
@@ -11,10 +10,10 @@ export default function DiscoverStack() {
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen
         name="Discover"
-        component={DiscoverPlaceholder}
+        component={DiscoverRoute}
         options={{ title: 'Découvrir' }}
       />
-      <Stack.Screen name="Category" component={CategoryPlaceholder} options={{ title: 'Catégorie' }} />
+      <Stack.Screen name="Category" component={CategoryRoute} options={{ title: 'Catégorie' }} />
       <Stack.Screen name="RecipeDetail" component={RecipeDetailRoute} options={{ title: 'Recette' }} />
     </Stack.Navigator>
   );

@@ -36,14 +36,24 @@ export default function PhotoPicker({ value, onChange }: Props) {
         </View>
       )}
       <View style={styles.actions}>
-        <Pressable style={styles.button} onPress={() => setCameraOpen(true)}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Ouvrir la caméra" style={styles.button} onPress={() => setCameraOpen(true)}>
           <Text style={styles.buttonText}>Caméra</Text>
         </Pressable>
-        <Pressable style={styles.button} onPress={() => void pickFromGallery()}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Choisir dans la galerie"
+          style={styles.button}
+          onPress={() => void pickFromGallery()}
+        >
           <Text style={styles.buttonText}>Galerie</Text>
         </Pressable>
         {previewUri !== null ? (
-          <Pressable style={[styles.button, styles.secondary]} onPress={() => onChange('')}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Retirer la photo"
+            style={[styles.button, styles.secondary]}
+            onPress={() => onChange('')}
+          >
             <Text style={styles.secondaryText}>Retirer</Text>
           </Pressable>
         ) : null}

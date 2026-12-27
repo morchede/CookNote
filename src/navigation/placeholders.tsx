@@ -51,10 +51,6 @@ function PlaceholderView({ name, params, actions = [], children, showProfile = f
   );
 }
 
-export function ShoppingPlaceholder() {
-  return <PlaceholderView name="Courses" showProfile />;
-}
-
 export function JournalPlaceholder({ navigation }: NativeStackScreenProps<JournalStackParamList, 'Journal'>) {
   const root = useRootNavigation();
   return (

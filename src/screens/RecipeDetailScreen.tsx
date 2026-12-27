@@ -8,6 +8,7 @@ import StateMessage from '@/components/molecules/StateMessage';
 import { useCurrentUserId } from '@/hooks/useCurrentUserId';
 import { selectIsFavorite, useFavoritesStore } from '@/store/useFavoritesStore';
 import { useRecipesStore } from '@/store/useRecipesStore';
+import { useShoppingStore } from '@/store/useShoppingStore';
 import { useTheme } from '@/theme/ThemeContext';
 import { CATEGORY_LABELS, DIFFICULTY_LABELS } from '@/utils/categories';
 import { resolveImageUri } from '@/utils/photoStorage';
@@ -19,12 +20,6 @@ type Props = {
 
 const MIN_SERVINGS = 1;
 const MAX_SERVINGS = 8;
-
-// TODO(J5) : remplacer par useShoppingStore((s) => s.addFromRecipe) dès que le store Courses est fusionné.
-function addToShoppingList(userId: string, recipeTitle: string, servings: number): void {
-  Alert.alert('Courses', `« ${recipeTitle} » pour ${servings} personne(s) sera ajoutée quand le store Courses sera branché.`);
-  void userId;
-}
 
 export default function RecipeDetailScreen({ recipeId }: Props) {
   const { theme } = useTheme();
@@ -39,6 +34,7 @@ export default function RecipeDetailScreen({ recipeId }: Props) {
 
   const isFavorite = useFavoritesStore(selectIsFavorite(userId, recipeId));
   const toggleFavorite = useFavoritesStore((s) => s.toggleFavorite);
+  const addFromRecipe = useShoppingStore((s) => s.addFromRecipe);
 
   // État local : jamais écrit dans un store. null = valeur par défaut de la recette.
   const [chosenServings, setChosenServings] = useState<number | null>(null);
@@ -70,6 +66,17 @@ export default function RecipeDetailScreen({ recipeId }: Props) {
       />
     );
   }
+
+  const handleAddToShoppingList = () => {
+    if (userId === null) return;
+    const outcome = addFromRecipe(userId, recipe, servings);
+    Alert.alert(
+      'Liste de courses',
+      outcome === 'added'
+        ? `Les ingrédients de « ${recipe.title} » (${servings} pers.) ont été ajoutés à votre liste.`
+        : `La liste de « ${recipe.title} » a été mise à jour pour ${servings} pers.`,
+    );
+  };
 
   const imageUri = resolveImageUri(recipe.image);
   const servings = Math.min(MAX_SERVINGS, Math.max(MIN_SERVINGS, chosenServings ?? recipe.servings));
@@ -142,7 +149,7 @@ export default function RecipeDetailScreen({ recipeId }: Props) {
       <Button
         title="Ajouter à ma liste de courses"
         disabled={userId === null}
-        onPress={() => userId !== null && addToShoppingList(userId, recipe.title, servings)}
+        onPress={handleAddToShoppingList}
         style={{ marginTop: spacing.lg }}
       />
     </ScrollView>

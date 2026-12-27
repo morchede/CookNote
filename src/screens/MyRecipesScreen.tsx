@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Pressable, View } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
+import { Button, Text } from '@/components/atoms';
+import RecipeCard from '@/components/molecules/RecipeCard';
 import StateMessage from '@/components/molecules/StateMessage';
 import { useCurrentUserId } from '@/hooks/useCurrentUserId';
 import { selectFavoriteIds, useFavoritesStore } from '@/store/useFavoritesStore';
 import { selectCustomRecipes, useRecipesStore } from '@/store/useRecipesStore';
+import { useTheme } from '@/theme/ThemeContext';
 import type { Recipe } from '@/types';
-import { CATEGORY_LABELS, DIFFICULTY_LABELS } from '@/utils/categories';
 import { deletePhoto } from '@/utils/photoStorage';
 
 type Props = {
@@ -18,6 +20,8 @@ type Props = {
 type Segment = 'favorites' | 'created';
 
 export default function MyRecipesScreen({ onOpenRecipe, onCreate, onEdit }: Props) {
+  const { theme } = useTheme();
+  const { colors, radius, spacing } = theme;
   const userId = useCurrentUserId();
   const [segment, setSegment] = useState<Segment>('favorites');
 
@@ -55,31 +59,26 @@ export default function MyRecipesScreen({ onOpenRecipe, onCreate, onEdit }: Prop
   };
 
   const data: readonly Recipe[] = segment === 'favorites' ? favorites : custom;
-  const catalogLoading = segment === 'favorites' && favorites.length === 0 && favoriteIds.length > 0 && status === 'loading';
-  const catalogFailed = segment === 'favorites' && favorites.length === 0 && favoriteIds.length > 0 && status === 'error';
+  const pendingFavorites = segment === 'favorites' && favorites.length === 0 && favoriteIds.length > 0;
 
   return (
-    <View style={styles.container}>
-      <View style={styles.segments}>
+    <View style={{ flex: 1, padding: spacing.md, gap: spacing.md }}>
+      <View style={{ flexDirection: 'row', backgroundColor: colors.surface, borderRadius: radius.md, padding: spacing.xs }}>
         <SegmentButton label="Favoris" active={segment === 'favorites'} onPress={() => setSegment('favorites')} />
         <SegmentButton label="Créées par moi" active={segment === 'created'} onPress={() => setSegment('created')} />
       </View>
 
-      {segment === 'created' ? (
-        <Pressable style={styles.createButton} onPress={onCreate}>
-          <Text style={styles.createText}>+ Nouvelle recette</Text>
-        </Pressable>
-      ) : null}
+      {segment === 'created' ? <Button title="+ Nouvelle recette" onPress={onCreate} /> : null}
 
-      {catalogLoading ? (
+      {pendingFavorites && status === 'loading' ? (
         <StateMessage kind="loading" message="Chargement de vos favoris…" />
-      ) : catalogFailed ? (
+      ) : pendingFavorites && status === 'error' ? (
         <StateMessage kind="error" title="Impossible de charger vos favoris" onRetry={() => void retry()} />
       ) : (
         <FlatList
           data={data}
           keyExtractor={(recipe) => recipe.id}
-          contentContainerStyle={data.length === 0 ? styles.emptyContainer : styles.list}
+          contentContainerStyle={data.length === 0 ? { flexGrow: 1 } : { gap: spacing.md }}
           ListEmptyComponent={
             segment === 'favorites' ? (
               <StateMessage
@@ -96,22 +95,23 @@ export default function MyRecipesScreen({ onOpenRecipe, onCreate, onEdit }: Prop
             )
           }
           renderItem={({ item }) => (
-            <Pressable style={styles.card} onPress={() => onOpenRecipe(item.id)}>
-              <Text style={styles.cardTitle}>{item.title}</Text>
-              <Text style={styles.muted}>
-                {CATEGORY_LABELS[item.category]} · {DIFFICULTY_LABELS[item.difficulty]} · {item.durationMin} min
-              </Text>
+            <View style={{ gap: spacing.xs }}>
+              <RecipeCard recipe={item} onPress={onOpenRecipe} />
               {segment === 'created' ? (
-                <View style={styles.cardActions}>
-                  <Pressable onPress={() => onEdit(item.id)}>
-                    <Text style={styles.action}>Modifier</Text>
+                <View style={{ flexDirection: 'row', gap: spacing.lg, paddingHorizontal: spacing.sm }}>
+                  <Pressable accessibilityRole="button" hitSlop={8} onPress={() => onEdit(item.id)}>
+                    <Text variant="label" color="primary">
+                      Modifier
+                    </Text>
                   </Pressable>
-                  <Pressable onPress={() => confirmDelete(item)}>
-                    <Text style={[styles.action, styles.danger]}>Supprimer</Text>
+                  <Pressable accessibilityRole="button" hitSlop={8} onPress={() => confirmDelete(item)}>
+                    <Text variant="label" color="error">
+                      Supprimer
+                    </Text>
                   </Pressable>
                 </View>
               ) : null}
-            </Pressable>
+            </View>
           )}
         />
       )}
@@ -120,28 +120,24 @@ export default function MyRecipesScreen({ onOpenRecipe, onCreate, onEdit }: Prop
 }
 
 function SegmentButton({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
+  const { theme } = useTheme();
   return (
-    <Pressable style={[styles.segment, active && styles.segmentActive]} onPress={onPress}>
-      <Text style={[styles.segmentText, active && styles.segmentTextActive]}>{label}</Text>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: active }}
+      onPress={onPress}
+      style={{
+        flex: 1,
+        minHeight: 40,
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderRadius: theme.radius.sm,
+        backgroundColor: active ? theme.colors.background : 'transparent',
+      }}
+    >
+      <Text variant="label" color={active ? 'primary' : 'textMuted'}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, padding: 16, gap: 12 },
-  segments: { flexDirection: 'row', backgroundColor: '#eee', borderRadius: 10, padding: 4 },
-  segment: { flex: 1, paddingVertical: 10, borderRadius: 8, alignItems: 'center' },
-  segmentActive: { backgroundColor: '#fff' },
-  segmentText: { color: '#666', fontWeight: '600' },
-  segmentTextActive: { color: '#e65100' },
-  createButton: { backgroundColor: '#e65100', padding: 12, borderRadius: 8, alignItems: 'center' },
-  createText: { color: '#fff', fontWeight: '600' },
-  list: { gap: 10 },
-  emptyContainer: { flexGrow: 1 },
-  muted: { color: '#666', textAlign: 'center' },
-  card: { backgroundColor: '#fafafa', borderRadius: 10, padding: 14, gap: 4, borderWidth: 1, borderColor: '#eee' },
-  cardTitle: { fontSize: 17, fontWeight: '700' },
-  cardActions: { flexDirection: 'row', gap: 20, marginTop: 8 },
-  action: { color: '#e65100', fontWeight: '600' },
-  danger: { color: '#c62828' },
-});

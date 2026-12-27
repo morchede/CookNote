@@ -4,7 +4,6 @@ import { useCatalogBootstrap } from '@/hooks/useCatalogBootstrap';
 import DiscoverStack from './DiscoverStack';
 import JournalStack from './JournalStack';
 import MyRecipesStack from './MyRecipesStack';
-import ProfileButton from './ProfileButton';
 import { ShoppingPlaceholder } from './placeholders';
 import type { AppTabsParamList } from './types';
 
@@ -38,8 +37,6 @@ export default function AppTabs() {
         component={ShoppingPlaceholder}
         options={{
           title: 'Courses',
-          headerShown: true,
-          headerRight: () => <ProfileButton />,
           tabBarIcon: ({ color, size }) => <Ionicons name="cart-outline" size={size} color={color} />,
         }}
       />

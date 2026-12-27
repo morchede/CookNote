@@ -22,9 +22,9 @@ export default function RootNavigator() {
           <Stack.Screen
             name="Scan"
             component={ScanPlaceholder}
-            options={{ presentation: 'modal', headerShown: true, title: 'Scanner un QR code' }}
+            options={{ presentation: 'modal', title: 'Scanner un QR code' }}
           />
-          <Stack.Screen name="Profile" component={ProfilePlaceholder} options={{ headerShown: true, title: 'Profil' }} />
+          <Stack.Screen name="Profile" component={ProfilePlaceholder} options={{ title: 'Profil' }} />
         </>
       )}
     </Stack.Navigator>

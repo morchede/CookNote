@@ -49,18 +49,6 @@ function PlaceholderView({ name, params, actions = [], children, showProfile = f
   );
 }
 
-export function ScanPlaceholder() {
-  const navigation = useRootNavigation();
-  return (
-    <PlaceholderView
-      name="Scanner un QR code"
-      outsideTabs
-      onBack={navigation.goBack}
-      actions={[{ label: 'Fermer', onPress: () => navigation.goBack() }]}
-    />
-  );
-}
-
 export function ProfilePlaceholder() {
   const navigation = useRootNavigation();
   const { mode, toggleMode } = useTheme();

@@ -2,7 +2,8 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useCurrentUserId } from '@/hooks/useCurrentUserId';
 import AppTabs from './AppTabs';
 import AuthStack from './AuthStack';
-import { ProfilePlaceholder, ScanPlaceholder } from './placeholders';
+import { ProfilePlaceholder } from './placeholders';
+import { ScanRoute } from './routes';
 import type { RootStackParamList } from './types';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -21,7 +22,7 @@ export default function RootNavigator() {
           <Stack.Screen name="App" component={AppTabs} />
           <Stack.Screen
             name="Scan"
-            component={ScanPlaceholder}
+            component={ScanRoute}
             options={{ presentation: 'modal', title: 'Scanner un QR code' }}
           />
           <Stack.Screen name="Profile" component={ProfilePlaceholder} options={{ title: 'Profil' }} />

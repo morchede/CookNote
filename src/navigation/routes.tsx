@@ -1,10 +1,9 @@
 // Adaptateurs : relient les écrans autonomes de Morched (qui reçoivent des callbacks) à la navigation typée.
-import type { ReactNode } from 'react';
-import { View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import LoginScreen from '@/screens/LoginScreen';
 import MyRecipesScreen from '@/screens/MyRecipesScreen';
 import RecipeDetailScreen from '@/screens/RecipeDetailScreen';
+import ProfileScreen from '@/screens/ProfileScreen';
 import RecipeFormScreen from '@/screens/RecipeFormScreen';
 import RegisterScreen from '@/screens/RegisterScreen';
 import ScanScreen from '@/screens/ScanScreen';
@@ -19,28 +18,19 @@ import { CATEGORY_LABELS } from '@/utils/categories';
 import { useRootNavigation } from './useRootNavigation';
 import type { AuthStackParamList, DiscoverStackParamList, JournalStackParamList, MyRecipesStackParamList } from './types';
 
-/**
- * Connexion, inscription et formulaire n'utilisent pas encore le thème (couleurs en dur) : on leur impose
- * un fond clair pour qu'ils restent lisibles en mode sombre.
- * TODO(finitions, J8) : les passer au thème (atomes Input / Button) puis supprimer ce conteneur.
- */
-function LightSurface({ children }: { children: ReactNode }) {
-  return <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>{children}</View>;
-}
-
 export function LoginRoute({ navigation }: NativeStackScreenProps<AuthStackParamList, 'Login'>) {
   return (
-    <LightSurface>
+    <AppLayout scroll contentStyle={{ flexGrow: 1, justifyContent: 'center' }}>
       <LoginScreen onGoToRegister={() => navigation.navigate('Register')} />
-    </LightSurface>
+    </AppLayout>
   );
 }
 
 export function RegisterRoute({ navigation }: NativeStackScreenProps<AuthStackParamList, 'Register'>) {
   return (
-    <LightSurface>
+    <AppLayout scroll contentStyle={{ flexGrow: 1, justifyContent: 'center' }}>
       <RegisterScreen onGoToLogin={() => navigation.navigate('Login')} />
-    </LightSurface>
+    </AppLayout>
   );
 }
 
@@ -58,14 +48,15 @@ export function MyRecipesRoute({ navigation }: NativeStackScreenProps<MyRecipesS
 }
 
 export function RecipeFormRoute({ navigation, route }: NativeStackScreenProps<MyRecipesStackParamList, 'RecipeForm'>) {
+  const recipeId = route.params?.recipeId;
   return (
-    <LightSurface>
+    <AppLayout title={recipeId ? 'Modifier la recette' : 'Nouvelle recette'} scroll onBack={navigation.goBack}>
       <RecipeFormScreen
-        recipeId={route.params?.recipeId}
+        recipeId={recipeId}
         // replace : après l'enregistrement, « retour » ne ramène pas au formulaire.
-        onDone={(recipeId) => navigation.replace('RecipeDetail', { recipeId })}
+        onDone={(savedId) => navigation.replace('RecipeDetail', { recipeId: savedId })}
       />
-    </LightSurface>
+    </AppLayout>
   );
 }
 
@@ -169,6 +160,15 @@ export function ScanRoute() {
           })
         }
       />
+    </AppLayout>
+  );
+}
+
+export function ProfileRoute() {
+  const navigation = useRootNavigation();
+  return (
+    <AppLayout title="Profil" scroll edges={['top', 'bottom', 'left', 'right']} keyboardAvoiding={false} onBack={navigation.goBack}>
+      <ProfileScreen />
     </AppLayout>
   );
 }

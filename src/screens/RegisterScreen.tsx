@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { View } from 'react-native';
+import { Button, Input, Text } from '@/components/atoms';
 import { useAuthStore } from '@/store/useAuthStore';
+import { useTheme } from '@/theme/ThemeContext';
 import { validateConfirm, validateEmail, validateName, validatePassword } from '@/utils/validators';
 
 type Props = {
@@ -14,6 +16,7 @@ type Errors = Record<FieldName, string | null>;
 const NO_ERRORS: Errors = { name: null, email: null, password: null, confirm: null };
 
 export default function RegisterScreen({ onGoToLogin }: Props) {
+  const { theme } = useTheme();
   const register = useAuthStore((s) => s.register);
   const status = useAuthStore((s) => s.status);
   const authError = useAuthStore((s) => s.error);
@@ -32,8 +35,8 @@ export default function RegisterScreen({ onGoToLogin }: Props) {
     confirm: () => validateConfirm(password, confirm),
   };
 
-  const validateField = (field: FieldName) =>
-    setErrors((prev) => ({ ...prev, [field]: validators[field]() }));
+  // Validation champ par champ à la sortie du champ (onBlur), puis pour tous les champs à l'envoi.
+  const validateField = (field: FieldName) => setErrors((previous) => ({ ...previous, [field]: validators[field]() }));
 
   const handleSubmit = async () => {
     const next: Errors = {
@@ -43,98 +46,68 @@ export default function RegisterScreen({ onGoToLogin }: Props) {
       confirm: validators.confirm(),
     };
     setErrors(next);
-    if (Object.values(next).some((e) => e !== null)) return;
+    if (Object.values(next).some((error) => error !== null)) return;
     // En cas de succès, currentUserId change et le RootNavigator bascule vers la partie privée.
     await register(name, email, password);
   };
 
-  const loading = status === 'loading';
-
   return (
-    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-      <Text style={styles.title}>Créer un compte</Text>
+    <View style={{ gap: theme.spacing.md }}>
+      <Text variant="title">Créer un compte</Text>
 
-      <Field
+      <Input
         label="Nom"
         value={name}
-        onChangeText={(t) => { setName(t); clearError(); }}
+        onChangeText={(text) => {
+          setName(text);
+          clearError();
+        }}
         onBlur={() => validateField('name')}
         error={errors.name}
         autoCapitalize="words"
       />
-      <Field
+      <Input
         label="Email"
         value={email}
-        onChangeText={(t) => { setEmail(t); clearError(); }}
+        onChangeText={(text) => {
+          setEmail(text);
+          clearError();
+        }}
         onBlur={() => validateField('email')}
         error={errors.email}
         keyboardType="email-address"
         autoCapitalize="none"
+        autoCorrect={false}
       />
-      <Field
+      <Input
         label="Mot de passe"
+        password
         value={password}
         onChangeText={setPassword}
         onBlur={() => validateField('password')}
         error={errors.password}
-        secureTextEntry
         autoCapitalize="none"
+        autoCorrect={false}
       />
-      <Field
-        label="Confirmation"
+      <Input
+        label="Confirmation du mot de passe"
+        password
         value={confirm}
         onChangeText={setConfirm}
         onBlur={() => validateField('confirm')}
         error={errors.confirm}
-        secureTextEntry
         autoCapitalize="none"
+        autoCorrect={false}
       />
 
-      {authError ? <Text style={styles.error}>{authError}</Text> : null}
+      {authError ? (
+        <Text color="error" accessibilityRole="alert">
+          {authError}
+        </Text>
+      ) : null}
 
-      <Pressable style={[styles.button, loading && styles.disabled]} onPress={handleSubmit} disabled={loading}>
-        {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>S'inscrire</Text>}
-      </Pressable>
-
-      <Pressable onPress={onGoToLogin}>
-        <Text style={styles.link}>Déjà un compte ? Se connecter</Text>
-      </Pressable>
-    </ScrollView>
-  );
-}
-
-type FieldProps = {
-  label: string;
-  value: string;
-  onChangeText: (text: string) => void;
-  onBlur: () => void;
-  error: string | null;
-  secureTextEntry?: boolean;
-  autoCapitalize?: 'none' | 'words';
-  keyboardType?: 'default' | 'email-address';
-};
-
-/** TODO : remplacer par l'atome Input d'Emna dès qu'il est fusionné dans main. */
-function Field({ label, error, ...inputProps }: FieldProps) {
-  return (
-    <View style={styles.field}>
-      <Text style={styles.label}>{label}</Text>
-      <TextInput style={[styles.input, error ? styles.inputError : null]} {...inputProps} />
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      <Button title="S'inscrire" loading={status === 'loading'} onPress={() => void handleSubmit()} />
+      <Button title="Déjà un compte ? Se connecter" variant="ghost" onPress={onGoToLogin ?? (() => undefined)} />
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { padding: 24, gap: 12, flexGrow: 1, justifyContent: 'center' },
-  title: { fontSize: 26, fontWeight: '700', marginBottom: 12 },
-  field: { gap: 4 },
-  label: { fontSize: 14, fontWeight: '600' },
-  input: { borderWidth: 1, borderColor: '#bbb', borderRadius: 8, padding: 12, fontSize: 16 },
-  inputError: { borderColor: '#c62828' },
-  error: { color: '#c62828', fontSize: 13 },
-  button: { backgroundColor: '#e65100', padding: 14, borderRadius: 8, alignItems: 'center', marginTop: 8 },
-  disabled: { opacity: 0.6 },
-  buttonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
-  link: { textAlign: 'center', marginTop: 12, color: '#e65100' },
-});

@@ -19,6 +19,8 @@ export type ShoppingActions = {
   /** Supprime les articles cochés. */
   removeChecked: (userId: string) => void;
   clearAll: (userId: string) => void;
+  /** Supprime la liste d'un utilisateur (suppression de compte). */
+  removeUserData: (userId: string) => void;
 };
 
 export type ShoppingStore = ShoppingState & ShoppingActions;
@@ -74,6 +76,12 @@ export const useShoppingStore = create<ShoppingStore>()(
 
       clearAll: (userId) =>
         set((state) => ({ itemsByUser: { ...state.itemsByUser, [userId]: [] } })),
+
+      removeUserData: (userId) =>
+        set((state) => {
+          const { [userId]: _removed, ...others } = state.itemsByUser;
+          return { itemsByUser: others };
+        }),
     }),
     {
       name: 'cooknote-shopping',

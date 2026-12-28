@@ -1,19 +1,12 @@
 import { useMemo, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Alert, Pressable, TextInput, View, type TextInputProps } from 'react-native';
+import { Button, Input, Text } from '@/components/atoms';
+import Chip from '@/components/molecules/Chip';
 import PhotoPicker from '@/components/molecules/PhotoPicker';
+import StateMessage from '@/components/molecules/StateMessage';
 import { useCurrentUserId } from '@/hooks/useCurrentUserId';
 import { useRecipesStore } from '@/store/useRecipesStore';
+import { useTheme } from '@/theme/ThemeContext';
 import { CATEGORIES, CATEGORY_LABELS, DIFFICULTIES, DIFFICULTY_LABELS } from '@/utils/categories';
 import { deletePhoto, isTemporaryUri, persistPhoto } from '@/utils/photoStorage';
 import {
@@ -29,11 +22,13 @@ import {
 type Props = {
   /** Absent : création. Présent : modification d'une recette créée par l'utilisateur. */
   recipeId?: string;
-  /** Appelé après l'enregistrement (la navigation revient en arrière). */
+  /** Appelé après l'enregistrement (la navigation passe au détail). */
   onDone: (recipeId: string) => void;
 };
 
 export default function RecipeFormScreen({ recipeId, onDone }: Props) {
+  const { theme } = useTheme();
+  const { spacing } = theme;
   const userId = useCurrentUserId();
   const existing = useRecipesStore((s) =>
     userId !== null && recipeId !== undefined ? s.customRecipes[userId]?.find((r) => r.id === recipeId) : undefined,
@@ -50,21 +45,16 @@ export default function RecipeFormScreen({ recipeId, onDone }: Props) {
   const errors = submitted ? validation.errors : null;
 
   if (recipeId !== undefined && !existing) {
-    return (
-      <View style={styles.center}>
-        <Text style={styles.sectionTitle}>Recette introuvable</Text>
-        <Text style={styles.muted}>Cette recette n'existe pas dans vos recettes créées.</Text>
-      </View>
-    );
+    return <StateMessage kind="empty" title="Recette introuvable" message="Cette recette n'existe pas dans vos recettes créées." />;
   }
 
   const update = <K extends keyof RecipeDraft>(key: K, value: RecipeDraft[K]) =>
-    setDraft((prev) => ({ ...prev, [key]: value }));
+    setDraft((previous) => ({ ...previous, [key]: value }));
 
   const updateIngredient = (key: string, patch: Partial<IngredientDraft>) =>
-    setDraft((prev) => ({
-      ...prev,
-      ingredients: prev.ingredients.map((row) => (row.key === key ? { ...row, ...patch } : row)),
+    setDraft((previous) => ({
+      ...previous,
+      ingredients: previous.ingredients.map((row) => (row.key === key ? { ...row, ...patch } : row)),
     }));
 
   const handleSubmit = async () => {
@@ -96,149 +86,208 @@ export default function RecipeFormScreen({ recipeId, onDone }: Props) {
   };
 
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <Text style={styles.heading}>{existing ? 'Modifier la recette' : 'Nouvelle recette'}</Text>
+    <View style={{ gap: spacing.md }}>
+      <Input label="Titre" value={draft.title} onChangeText={(text) => update('title', text)} error={errors?.title ?? null} />
 
-        <Label text="Titre" />
-        <TextInput style={[styles.input, errors?.title ? styles.inputError : null]} value={draft.title} onChangeText={(t) => update('title', t)} />
-        <FieldError message={errors?.title ?? null} />
-
-        <Label text="Catégorie" />
-        <View style={styles.chips}>
+      <View style={{ gap: spacing.sm }}>
+        <Text variant="label">Catégorie</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
           {CATEGORIES.map((category) => (
             <Chip key={category} label={CATEGORY_LABELS[category]} active={draft.category === category} onPress={() => update('category', category)} />
           ))}
         </View>
+      </View>
 
-        <Label text="Difficulté" />
-        <View style={styles.chips}>
+      <View style={{ gap: spacing.sm }}>
+        <Text variant="label">Difficulté</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
           {DIFFICULTIES.map((difficulty) => (
-            <Chip key={difficulty} label={DIFFICULTY_LABELS[difficulty]} active={draft.difficulty === difficulty} onPress={() => update('difficulty', difficulty)} />
+            <Chip
+              key={difficulty}
+              label={DIFFICULTY_LABELS[difficulty]}
+              active={draft.difficulty === difficulty}
+              onPress={() => update('difficulty', difficulty)}
+            />
           ))}
         </View>
+      </View>
 
-        <View style={styles.row}>
-          <View style={styles.half}>
-            <Label text="Durée (min)" />
-            <TextInput style={[styles.input, errors?.durationMin ? styles.inputError : null]} value={draft.durationMin} onChangeText={(t) => update('durationMin', t)} keyboardType="number-pad" />
-            <FieldError message={errors?.durationMin ?? null} />
-          </View>
-          <View style={styles.half}>
-            <Label text="Personnes (1 à 8)" />
-            <TextInput style={[styles.input, errors?.servings ? styles.inputError : null]} value={draft.servings} onChangeText={(t) => update('servings', t)} keyboardType="number-pad" />
-            <FieldError message={errors?.servings ?? null} />
-          </View>
+      <View style={{ flexDirection: 'row', gap: spacing.md }}>
+        <View style={{ flex: 1 }}>
+          <Input
+            label="Durée (min)"
+            value={draft.durationMin}
+            onChangeText={(text) => update('durationMin', text)}
+            keyboardType="number-pad"
+            error={errors?.durationMin ?? null}
+          />
         </View>
+        <View style={{ flex: 1 }}>
+          <Input
+            label="Personnes (1 à 8)"
+            value={draft.servings}
+            onChangeText={(text) => update('servings', text)}
+            keyboardType="number-pad"
+            error={errors?.servings ?? null}
+          />
+        </View>
+      </View>
 
-        <Label text="Photo" />
+      <View style={{ gap: spacing.sm }}>
+        <Text variant="label">Photo</Text>
         <PhotoPicker value={draft.image} onChange={(uri) => update('image', uri)} />
+      </View>
 
-        <Text style={styles.sectionTitle}>Ingrédients</Text>
-        <FieldError message={errors?.ingredients ?? null} />
+      <View style={{ gap: spacing.sm }}>
+        <Text variant="subtitle">Ingrédients</Text>
+        {errors?.ingredients ? (
+          <Text variant="caption" color="error" accessibilityRole="alert">
+            {errors.ingredients}
+          </Text>
+        ) : null}
         {draft.ingredients.map((row) => {
           const rowErrors = errors?.ingredientRows[row.key];
           return (
-            <View key={row.key} style={styles.dynamicRow}>
-              <View style={styles.ingredientFields}>
-                <TextInput style={[styles.input, styles.name, rowErrors?.name ? styles.inputError : null]} placeholder="Nom" value={row.name} onChangeText={(t) => updateIngredient(row.key, { name: t })} />
-                <TextInput style={[styles.input, styles.quantity, rowErrors?.quantity ? styles.inputError : null]} placeholder="Qté" value={row.quantity} onChangeText={(t) => updateIngredient(row.key, { quantity: t })} keyboardType="decimal-pad" />
-                <TextInput style={[styles.input, styles.unit]} placeholder="Unité" value={row.unit} onChangeText={(t) => updateIngredient(row.key, { unit: t })} />
-                <Pressable accessibilityLabel="Supprimer l'ingrédient" onPress={() => setDraft((p) => ({ ...p, ingredients: p.ingredients.filter((r) => r.key !== row.key) }))}>
-                  <Text style={styles.remove}>✕</Text>
-                </Pressable>
+            <View key={row.key} style={{ gap: spacing.xs }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+                <RowInput
+                  label="Nom de l'ingrédient"
+                  placeholder="Nom"
+                  value={row.name}
+                  onChangeText={(text) => updateIngredient(row.key, { name: text })}
+                  invalid={Boolean(rowErrors?.name)}
+                  style={{ flex: 3 }}
+                />
+                <RowInput
+                  label="Quantité"
+                  placeholder="Qté"
+                  value={row.quantity}
+                  onChangeText={(text) => updateIngredient(row.key, { quantity: text })}
+                  keyboardType="decimal-pad"
+                  invalid={Boolean(rowErrors?.quantity)}
+                  style={{ flex: 1.3 }}
+                />
+                <RowInput
+                  label="Unité"
+                  placeholder="Unité"
+                  value={row.unit}
+                  onChangeText={(text) => updateIngredient(row.key, { unit: text })}
+                  invalid={false}
+                  style={{ flex: 1.5 }}
+                />
+                <RemoveButton
+                  label="Supprimer l'ingrédient"
+                  onPress={() => setDraft((previous) => ({ ...previous, ingredients: previous.ingredients.filter((r) => r.key !== row.key) }))}
+                />
               </View>
-              <FieldError message={rowErrors?.name ?? rowErrors?.quantity ?? null} />
+              {rowErrors?.name ?? rowErrors?.quantity ? (
+                <Text variant="caption" color="error" accessibilityRole="alert">
+                  {rowErrors?.name ?? rowErrors?.quantity}
+                </Text>
+              ) : null}
             </View>
           );
         })}
-        <Pressable onPress={() => setDraft((p) => ({ ...p, ingredients: [...p.ingredients, newIngredientDraft()] }))}>
-          <Text style={styles.add}>+ Ajouter un ingrédient</Text>
-        </Pressable>
+        <Button
+          title="+ Ajouter un ingrédient"
+          variant="ghost"
+          onPress={() => setDraft((previous) => ({ ...previous, ingredients: [...previous.ingredients, newIngredientDraft()] }))}
+        />
+      </View>
 
-        <Text style={styles.sectionTitle}>Étapes</Text>
-        <FieldError message={errors?.steps ?? null} />
+      <View style={{ gap: spacing.sm }}>
+        <Text variant="subtitle">Étapes</Text>
+        {errors?.steps ? (
+          <Text variant="caption" color="error" accessibilityRole="alert">
+            {errors.steps}
+          </Text>
+        ) : null}
         {draft.steps.map((row, index) => (
-          <View key={row.key} style={styles.dynamicRow}>
-            <View style={styles.ingredientFields}>
-              <Text style={styles.stepNumber}>{index + 1}.</Text>
-              <TextInput
-                style={[styles.input, styles.stepInput, errors?.stepRows[row.key] ? styles.inputError : null]}
+          <View key={row.key} style={{ gap: spacing.xs }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+              <Text variant="label" style={{ width: 24 }}>{`${index + 1}.`}</Text>
+              <RowInput
+                label={`Étape ${index + 1}`}
                 placeholder="Décrivez l'étape"
                 value={row.text}
+                onChangeText={(text) =>
+                  setDraft((previous) => ({ ...previous, steps: previous.steps.map((s) => (s.key === row.key ? { ...s, text } : s)) }))
+                }
+                invalid={Boolean(errors?.stepRows[row.key])}
                 multiline
-                onChangeText={(t) => setDraft((p) => ({ ...p, steps: p.steps.map((s) => (s.key === row.key ? { ...s, text: t } : s)) }))}
+                style={{ flex: 1 }}
               />
-              <Pressable accessibilityLabel="Supprimer l'étape" onPress={() => setDraft((p) => ({ ...p, steps: p.steps.filter((s) => s.key !== row.key) }))}>
-                <Text style={styles.remove}>✕</Text>
-              </Pressable>
+              <RemoveButton
+                label="Supprimer l'étape"
+                onPress={() => setDraft((previous) => ({ ...previous, steps: previous.steps.filter((s) => s.key !== row.key) }))}
+              />
             </View>
-            <FieldError message={errors?.stepRows[row.key] ?? null} />
+            {errors?.stepRows[row.key] ? (
+              <Text variant="caption" color="error" accessibilityRole="alert">
+                {errors.stepRows[row.key]}
+              </Text>
+            ) : null}
           </View>
         ))}
-        <Pressable onPress={() => setDraft((p) => ({ ...p, steps: [...p.steps, newStepDraft()] }))}>
-          <Text style={styles.add}>+ Ajouter une étape</Text>
-        </Pressable>
+        <Button
+          title="+ Ajouter une étape"
+          variant="ghost"
+          onPress={() => setDraft((previous) => ({ ...previous, steps: [...previous.steps, newStepDraft()] }))}
+        />
+      </View>
 
-        <Pressable style={[styles.submit, saving && styles.saving]} onPress={() => void handleSubmit()} disabled={saving}>
-          {saving ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <Text style={styles.submitText}>{existing ? 'Enregistrer les modifications' : 'Créer la recette'}</Text>
-          )}
-        </Pressable>
-        {submitted && validation.input === null ? (
-          <Text style={styles.error}>Corrigez les champs en rouge pour continuer.</Text>
-        ) : null}
-      </ScrollView>
-    </KeyboardAvoidingView>
+      <Button
+        title={existing ? 'Enregistrer les modifications' : 'Créer la recette'}
+        loading={saving}
+        onPress={() => void handleSubmit()}
+        style={{ marginTop: spacing.md }}
+      />
+      {submitted && validation.input === null ? (
+        <Text variant="caption" color="error">
+          Corrigez les champs en rouge pour continuer.
+        </Text>
+      ) : null}
+    </View>
   );
 }
 
-function Label({ text }: { text: string }) {
-  return <Text style={styles.label}>{text}</Text>;
-}
-
-function FieldError({ message }: { message: string | null }) {
-  return message ? <Text style={styles.error}>{message}</Text> : null;
-}
-
-function Chip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
+/** Champ compact des lignes d'ingrédient et d'étape (l'atome Input, avec son libellé, serait trop haut). */
+function RowInput({
+  label,
+  invalid,
+  style,
+  ...props
+}: Omit<TextInputProps, 'style'> & { label: string; invalid: boolean; style: { flex: number } }) {
+  const { theme } = useTheme();
+  const { colors, radius, typography } = theme;
   return (
-    <Pressable style={[styles.chip, active && styles.chipActive]} onPress={onPress}>
-      <Text style={[styles.chipText, active && styles.chipTextActive]}>{label}</Text>
+    <TextInput
+      {...props}
+      accessibilityLabel={label}
+      placeholderTextColor={colors.textMuted}
+      style={[
+        style,
+        {
+          minHeight: 48,
+          paddingHorizontal: 10,
+          color: colors.text,
+          fontSize: typography.body.fontSize,
+          backgroundColor: colors.surface,
+          borderWidth: 1,
+          borderRadius: radius.md,
+          borderColor: invalid ? colors.error : colors.border,
+        },
+      ]}
+    />
+  );
+}
+
+function RemoveButton({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={8} onPress={onPress} style={{ padding: 6 }}>
+      <Text color="error" style={{ fontSize: 18 }}>
+        ✕
+      </Text>
     </Pressable>
   );
 }
-
-const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  container: { padding: 16, gap: 6, paddingBottom: 48 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 8 },
-  heading: { fontSize: 24, fontWeight: '700', marginBottom: 8 },
-  label: { fontSize: 14, fontWeight: '600', marginTop: 8 },
-  sectionTitle: { fontSize: 18, fontWeight: '700', marginTop: 16 },
-  muted: { color: '#666', textAlign: 'center' },
-  input: { borderWidth: 1, borderColor: '#bbb', borderRadius: 8, padding: 10, fontSize: 16 },
-  inputError: { borderColor: '#c62828' },
-  error: { color: '#c62828', fontSize: 13 },
-  row: { flexDirection: 'row', gap: 12 },
-  half: { flex: 1 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: 16, backgroundColor: '#eee' },
-  chipActive: { backgroundColor: '#e65100' },
-  chipText: { color: '#333' },
-  chipTextActive: { color: '#fff', fontWeight: '600' },
-  dynamicRow: { gap: 2 },
-  ingredientFields: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  name: { flex: 3 },
-  quantity: { flex: 1.3 },
-  unit: { flex: 1.5 },
-  stepNumber: { fontWeight: '700', width: 22 },
-  stepInput: { flex: 1, minHeight: 44 },
-  remove: { fontSize: 18, color: '#c62828', paddingHorizontal: 6 },
-  add: { color: '#e65100', fontWeight: '600', marginTop: 6 },
-  submit: { backgroundColor: '#e65100', padding: 14, borderRadius: 8, alignItems: 'center', marginTop: 24 },
-  saving: { opacity: 0.6 },
-  submitText: { color: '#fff', fontSize: 16, fontWeight: '600' },
-});

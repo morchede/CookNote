@@ -13,7 +13,7 @@ export default function MyRecipesStack() {
         component={MyRecipesRoute}
         options={{ title: 'Mes recettes' }}
       />
-      <Stack.Screen name="RecipeForm" component={RecipeFormRoute} options={{ title: 'Recette', headerShown: true }} />
+      <Stack.Screen name="RecipeForm" component={RecipeFormRoute} options={{ title: 'Recette' }} />
       <Stack.Screen name="RecipeDetail" component={RecipeDetailRoute} options={{ title: 'Recette' }} />
     </Stack.Navigator>
   );

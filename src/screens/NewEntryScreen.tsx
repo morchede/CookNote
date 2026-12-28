@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Alert, View } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
 import { Button, Input, Text } from '@/components/atoms';
@@ -43,6 +43,16 @@ export default function NewEntryScreen({ recipeId, onScan, onDone }: Props) {
     comment: '',
     photo: '',
   }));
+  // Retour du scan d'un QR code : « Nouvelle entrée » est déjà ouverte, seul son paramètre recipeId change.
+  const preselectedId = preselected?.id;
+  const preselectedTitle = preselected?.title;
+  useEffect(() => {
+    if (preselectedId === undefined || preselectedTitle === undefined) return;
+    setDraft((previous) =>
+      previous.recipeId === preselectedId ? previous : { ...previous, recipeId: preselectedId, recipeTitle: preselectedTitle },
+    );
+  }, [preselectedId, preselectedTitle]);
+
   const [pickerOpen, setPickerOpen] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);

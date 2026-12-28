@@ -7,6 +7,7 @@ import MyRecipesScreen from '@/screens/MyRecipesScreen';
 import RecipeDetailScreen from '@/screens/RecipeDetailScreen';
 import RecipeFormScreen from '@/screens/RecipeFormScreen';
 import RegisterScreen from '@/screens/RegisterScreen';
+import ScanScreen from '@/screens/ScanScreen';
 import ShoppingScreen from '@/screens/ShoppingScreen';
 import AppLayout from '@/components/templates/AppLayout';
 import CategoryScreen from '@/screens/CategoryScreen';
@@ -145,6 +146,29 @@ export function EntryDetailRoute({ navigation, route }: NativeStackScreenProps<J
   return (
     <AppLayout title="Entrée du carnet" keyboardAvoiding={false} onBack={navigation.goBack}>
       <EntryDetailScreen entryId={route.params.entryId} onDeleted={navigation.goBack} />
+    </AppLayout>
+  );
+}
+
+export function ScanRoute() {
+  const navigation = useRootNavigation();
+  return (
+    <AppLayout
+      title="Scanner un QR code"
+      keyboardAvoiding={false}
+      edges={['top', 'bottom', 'left', 'right']}
+      onBack={navigation.goBack}
+    >
+      <ScanScreen
+        onRecipeScanned={(recipeId) =>
+          // merge : si « Nouvelle entrée » est déjà ouverte, on met à jour son paramètre recipeId au lieu d'en empiler une autre.
+          navigation.navigate({
+            name: 'App',
+            params: { screen: 'JournalTab', params: { screen: 'NewEntry', params: { recipeId } } },
+            merge: true,
+          })
+        }
+      />
     </AppLayout>
   );
 }

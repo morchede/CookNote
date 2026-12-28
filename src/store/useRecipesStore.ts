@@ -7,6 +7,12 @@ import { storage } from './storage';
 
 export type RecipesStatus = 'idle' | 'loading' | 'success' | 'error';
 
+/** Résultat d'une recherche par identifiant (scan de QR code) : jamais d'exception à gérer côté écran. */
+export type RecipeLookup =
+  | { status: 'found'; recipe: Recipe }
+  | { status: 'not-found'; recipeId: string }
+  | { status: 'error'; message: string };
+
 export type RecipeDetailError =
   | { kind: 'not-found'; recipeId: string }
   | { kind: 'failed'; message: string };
@@ -40,6 +46,11 @@ export type RecipesActions = {
    * les recettes créées par cet utilisateur, puis dans le catalogue.
    */
   loadRecipe: (recipeId: string, userId?: string | null) => Promise<void>;
+  /**
+   * Cherche une recette par identifiant (recettes de l'utilisateur d'abord, puis catalogue) sans toucher
+   * à l'état du détail. Utilisé par le scan de QR code.
+   */
+  lookupRecipe: (recipeId: string, userId: string | null) => Promise<RecipeLookup>;
   /** Crée une recette personnelle et renvoie son identifiant (u-<timestamp>). */
   addCustomRecipe: (userId: string, input: RecipeInput) => string;
   updateCustomRecipe: (userId: string, recipeId: string, input: RecipeInput) => void;
@@ -135,6 +146,18 @@ export const useRecipesStore = create<RecipesStore>()(
                 ? { kind: 'not-found', recipeId: error.recipeId }
                 : { kind: 'failed', message: messageOf(error) },
           });
+        }
+      },
+
+      lookupRecipe: async (recipeId, userId) => {
+        const own = userId ? get().customRecipes[userId]?.find((r) => r.id === recipeId) : undefined;
+        if (own) return { status: 'found', recipe: own };
+        try {
+          return { status: 'found', recipe: await recipeRepository.getById(recipeId) };
+        } catch (error) {
+          return error instanceof RecipeNotFoundError
+            ? { status: 'not-found', recipeId: error.recipeId }
+            : { status: 'error', message: messageOf(error) };
         }
       },
 

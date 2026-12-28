@@ -26,7 +26,12 @@ export default function CameraPermissionGate({ children }: Props) {
       {canRequestPermission ? (
         <>
           <Text style={styles.text}>CookNote a besoin de la caméra pour photographier vos plats.</Text>
-          <Pressable style={styles.button} onPress={() => void requestPermission()}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Autoriser la caméra"
+            style={styles.button}
+            onPress={() => void requestPermission()}
+          >
             <Text style={styles.buttonText}>Autoriser la caméra</Text>
           </Pressable>
         </>
@@ -35,7 +40,12 @@ export default function CameraPermissionGate({ children }: Props) {
           <Text style={styles.text}>
             L'accès à la caméra a été refusé. Autorisez-le dans les réglages de l'application pour prendre des photos.
           </Text>
-          <Pressable style={styles.button} onPress={() => void Linking.openSettings()}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Ouvrir les réglages"
+            style={styles.button}
+            onPress={() => void Linking.openSettings()}
+          >
             <Text style={styles.buttonText}>Ouvrir les réglages</Text>
           </Pressable>
         </>

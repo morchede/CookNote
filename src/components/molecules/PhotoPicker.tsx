@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { Alert, Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, Modal, Pressable, View } from 'react-native';
 import { launchImageLibrary } from 'react-native-image-picker';
+import { Text } from '@/components/atoms';
 import CameraCaptureScreen from '@/screens/CameraCaptureScreen';
+import { useTheme } from '@/theme/ThemeContext';
 import { resolveImageUri } from '@/utils/photoStorage';
 
 type Props = {
@@ -12,6 +14,8 @@ type Props = {
 };
 
 export default function PhotoPicker({ value, onChange }: Props) {
+  const { theme } = useTheme();
+  const { colors, radius, spacing } = theme;
   const [cameraOpen, setCameraOpen] = useState(false);
   const previewUri = resolveImageUri(value);
 
@@ -26,35 +30,55 @@ export default function PhotoPicker({ value, onChange }: Props) {
     if (uri) onChange(uri);
   };
 
+  const actionStyle = (primary: boolean) => ({
+    minHeight: 44,
+    justifyContent: 'center' as const,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: primary ? colors.primary : colors.border,
+    backgroundColor: primary ? colors.primary : colors.surface,
+  });
+
   return (
-    <View style={styles.container}>
+    <View style={{ gap: spacing.sm }}>
       {previewUri !== null ? (
-        <Image source={{ uri: previewUri }} style={styles.preview} resizeMode="cover" />
+        <Image source={{ uri: previewUri }} style={{ height: 160, borderRadius: radius.lg, width: '100%' }} resizeMode="cover" />
       ) : (
-        <View style={[styles.preview, styles.empty]}>
-          <Text style={styles.emptyText}>Aucune photo</Text>
+        <View
+          style={{
+            height: 160,
+            width: '100%',
+            borderRadius: radius.lg,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: colors.surface,
+            borderWidth: 1,
+            borderColor: colors.border,
+          }}
+        >
+          <Text color="textMuted">Aucune photo</Text>
         </View>
       )}
-      <View style={styles.actions}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Ouvrir la caméra" style={styles.button} onPress={() => setCameraOpen(true)}>
-          <Text style={styles.buttonText}>Caméra</Text>
+      <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Ouvrir la caméra" style={actionStyle(true)} onPress={() => setCameraOpen(true)}>
+          <Text variant="label" style={{ color: colors.onPrimary }}>
+            Caméra
+          </Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Choisir dans la galerie"
-          style={styles.button}
+          style={actionStyle(true)}
           onPress={() => void pickFromGallery()}
         >
-          <Text style={styles.buttonText}>Galerie</Text>
+          <Text variant="label" style={{ color: colors.onPrimary }}>
+            Galerie
+          </Text>
         </Pressable>
         {previewUri !== null ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Retirer la photo"
-            style={[styles.button, styles.secondary]}
-            onPress={() => onChange('')}
-          >
-            <Text style={styles.secondaryText}>Retirer</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Retirer la photo" style={actionStyle(false)} onPress={() => onChange('')}>
+            <Text variant="label">Retirer</Text>
           </Pressable>
         ) : null}
       </View>
@@ -71,15 +95,3 @@ export default function PhotoPicker({ value, onChange }: Props) {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { gap: 8 },
-  preview: { height: 160, borderRadius: 12, width: '100%' },
-  empty: { backgroundColor: '#eee', alignItems: 'center', justifyContent: 'center' },
-  emptyText: { color: '#777' },
-  actions: { flexDirection: 'row', gap: 8 },
-  button: { backgroundColor: '#e65100', paddingVertical: 10, paddingHorizontal: 16, borderRadius: 8 },
-  buttonText: { color: '#fff', fontWeight: '600' },
-  secondary: { backgroundColor: '#eee' },
-  secondaryText: { color: '#333', fontWeight: '600' },
-});

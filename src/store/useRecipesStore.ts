@@ -55,6 +55,8 @@ export type RecipesActions = {
   addCustomRecipe: (userId: string, input: RecipeInput) => string;
   updateCustomRecipe: (userId: string, recipeId: string, input: RecipeInput) => void;
   deleteCustomRecipe: (userId: string, recipeId: string) => void;
+  /** Supprime toutes les recettes créées par un utilisateur (suppression de compte). */
+  removeUserData: (userId: string) => void;
 };
 
 export type RecipesStore = RecipesState & RecipesActions;
@@ -189,6 +191,12 @@ export const useRecipesStore = create<RecipesStore>()(
             [userId]: (state.customRecipes[userId] ?? []).filter((r) => r.id !== recipeId),
           },
         })),
+
+      removeUserData: (userId) =>
+        set((state) => {
+          const { [userId]: _removed, ...others } = state.customRecipes;
+          return { customRecipes: others };
+        }),
     }),
     {
       name: 'cooknote-recipes',

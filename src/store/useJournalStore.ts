@@ -12,6 +12,8 @@ export type JournalActions = {
   /** Ajoute une entrée et renvoie son identifiant (e-<timestamp>). */
   addEntry: (userId: string, input: Omit<JournalEntry, 'id'>) => string;
   deleteEntry: (userId: string, entryId: string) => void;
+  /** Supprime le carnet d'un utilisateur (suppression de compte). */
+  removeUserData: (userId: string) => void;
 };
 
 export type JournalStore = JournalState & JournalActions;
@@ -47,6 +49,12 @@ export const useJournalStore = create<JournalStore>()(
             [userId]: (state.entriesByUser[userId] ?? []).filter((entry) => entry.id !== entryId),
           },
         })),
+
+      removeUserData: (userId) =>
+        set((state) => {
+          const { [userId]: _removed, ...others } = state.entriesByUser;
+          return { entriesByUser: others };
+        }),
     }),
     {
       name: 'cooknote-journal',

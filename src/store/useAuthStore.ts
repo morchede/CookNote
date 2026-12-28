@@ -20,6 +20,8 @@ export type AuthActions = {
   login: (email: string, password: string) => Promise<boolean>;
   logout: () => void;
   clearError: () => void;
+  /** Supprime le compte (les données du compte sont supprimées par deleteAccount). Déconnecte si besoin. */
+  deleteUser: (userId: string) => void;
 };
 
 export type AuthStore = AuthState & AuthActions;
@@ -85,6 +87,12 @@ export const useAuthStore = create<AuthStore>()(
       logout: () => set({ currentUserId: null, status: 'idle', error: null }),
 
       clearError: () => set({ status: 'idle', error: null }),
+
+      deleteUser: (userId) =>
+        set((state) => ({
+          users: state.users.filter((user) => user.id !== userId),
+          currentUserId: state.currentUserId === userId ? null : state.currentUserId,
+        })),
     }),
     {
       name: 'cooknote-auth',

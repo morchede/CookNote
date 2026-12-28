@@ -35,6 +35,7 @@ jest.mock('react-native-vision-camera', () => ({
   useCameraPermission: () => ({ hasPermission: false, canRequestPermission: true, requestPermission: jest.fn() }),
 }));
 jest.mock('react-native-image-picker', () => ({ launchImageLibrary: jest.fn() }));
+jest.mock('react-native-vision-camera-barcode-scanner', () => ({ useBarcodeScannerOutput: () => ({}) }));
 
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';

@@ -17,8 +17,8 @@ export default function Button({ title, onPress, variant = 'primary', loading = 
   const inactive = disabled || loading;
 
   const backgroundColor = variant === 'primary' ? colors.primary : variant === 'secondary' ? colors.surface : 'transparent';
-  const borderColor = variant === 'secondary' ? colors.border : 'transparent';
-  const labelColor = variant === 'primary' ? colors.onPrimary : colors.primary;
+  const borderColor = 'transparent';
+  const labelColor = variant === 'primary' ? colors.onPrimary : variant === 'secondary' ? colors.text : colors.primary;
 
   return (
     <Pressable
@@ -32,7 +32,7 @@ export default function Button({ title, onPress, variant = 'primary', loading = 
         {
           backgroundColor,
           borderColor,
-          borderRadius: radius.md,
+          borderRadius: radius.pill,
           paddingHorizontal: spacing.lg,
           opacity: inactive ? 0.5 : pressed ? 0.85 : 1,
         },
@@ -51,6 +51,6 @@ export default function Button({ title, onPress, variant = 'primary', loading = 
 }
 
 const styles = StyleSheet.create({
-  // 48 px de haut : zone tactile confortable.
-  base: { minHeight: 48, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
+  // 52 px de haut : zone tactile confortable.
+  base: { minHeight: 52, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
 });

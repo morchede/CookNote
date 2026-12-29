@@ -194,7 +194,8 @@ export const useRecipesStore = create<RecipesStore>()(
 
       removeUserData: (userId) =>
         set((state) => {
-          const { [userId]: _removed, ...others } = state.customRecipes;
+          const others = { ...state.customRecipes };
+          delete others[userId];
           return { customRecipes: others };
         }),
     }),

@@ -2,7 +2,7 @@
 // Chaque ligne @ts-expect-error DOIT provoquer une erreur : si TypeScript n'en signale plus, tsc échoue.
 import { useNavigation } from '@react-navigation/native';
 
-export function typeChecks(): void {
+export function useTypeChecks(): void {
   const navigation = useNavigation();
 
   // Navigations valides

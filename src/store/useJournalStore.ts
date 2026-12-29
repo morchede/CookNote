@@ -52,7 +52,8 @@ export const useJournalStore = create<JournalStore>()(
 
       removeUserData: (userId) =>
         set((state) => {
-          const { [userId]: _removed, ...others } = state.entriesByUser;
+          const others = { ...state.entriesByUser };
+          delete others[userId];
           return { entriesByUser: others };
         }),
     }),

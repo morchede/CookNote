@@ -89,7 +89,8 @@ export const useShoppingStore = create<ShoppingStore>()(
 
       removeUserData: (userId) =>
         set((state) => {
-          const { [userId]: _removed, ...others } = state.itemsByUser;
+          const others = { ...state.itemsByUser };
+          delete others[userId];
           return { itemsByUser: others };
         }),
     }),

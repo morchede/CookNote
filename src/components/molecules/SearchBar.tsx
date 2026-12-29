@@ -18,11 +18,11 @@ export default function SearchBar({ value, onChangeText, placeholder = 'Recherch
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        minHeight: 48,
+        minHeight: 52,
         paddingHorizontal: spacing.md,
         gap: spacing.sm,
         backgroundColor: colors.surface,
-        borderColor: colors.border,
+        borderColor: colors.surface,
         borderWidth: 1,
         borderRadius: radius.pill,
       }}

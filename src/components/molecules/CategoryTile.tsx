@@ -32,13 +32,11 @@ export default function CategoryTile({ category, count, onPress }: Props) {
       onPress={() => onPress(category)}
       style={({ pressed }) => ({
         flex: 1,
-        minHeight: 110,
+        minHeight: 130,
         padding: spacing.md,
         gap: spacing.xs,
-        justifyContent: 'center',
+        justifyContent: 'flex-end',
         borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: colors.border,
         backgroundColor: colors.surface,
         opacity: pressed ? 0.85 : 1,
       })}

@@ -110,9 +110,9 @@ export default function DiscoverScreen({ onOpenRecipe, onOpenCategory }: Props) 
 
   const dailySection = (
     <View style={{ gap: spacing.sm, marginBottom: spacing.md }}>
-      <Text variant="subtitle">Recette du jour</Text>
+      <Text variant="title">Recette du jour</Text>
       {dailyRecipe ? (
-        <RecipeCard recipe={dailyRecipe} onPress={onOpenRecipe} />
+        <RecipeCard recipe={dailyRecipe} onPress={onOpenRecipe} hero />
       ) : status === 'loading' ? (
         <ActivityIndicator color={theme.colors.primary} />
       ) : status === 'error' ? (

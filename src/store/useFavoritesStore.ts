@@ -45,7 +45,8 @@ export const useFavoritesStore = create<FavoritesStore>()(
 
       removeUserData: (userId) =>
         set((state) => {
-          const { [userId]: _removed, ...others } = state.favoritesByUser;
+          const others = { ...state.favoritesByUser };
+          delete others[userId];
           return { favoritesByUser: others };
         }),
     }),

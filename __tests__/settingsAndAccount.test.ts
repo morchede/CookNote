@@ -104,7 +104,7 @@ describe('suppression de compte', () => {
     const alice = useAuthStore.getState().currentUserId as string;
     useAuthStore.getState().logout();
     // Même milliseconde : l'identifiant de Bob doit rester différent
-    await new Promise((resolve) => setTimeout(resolve, 2));
+    await new Promise<void>((resolve) => setTimeout(resolve, 2));
     await useAuthStore.getState().register('Bob', 'bob@test.com', 'motdepasse2');
     const bob = useAuthStore.getState().currentUserId as string;
 

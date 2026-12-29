@@ -1,0 +1,37 @@
+name: Android APK (release)
+# APK de livraison : le JavaScript est embarqué, l'application fonctionne seule, sans Metro ni dev build.
+# Lancement : onglet Actions → « Android APK (release) » → Run workflow, ou en poussant un tag (git tag v1.0.0).
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm test -- --ci
+      - run: chmod +x android/gradlew
+      - run: cd android && ./gradlew assembleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cooknote-release-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+      # Sur un tag vXXX : l'APK est aussi joint à une « Release » GitHub, téléchargeable directement.
+      - uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          files: android/app/build/outputs/apk/release/app-release.apk

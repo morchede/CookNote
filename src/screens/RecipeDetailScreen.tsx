@@ -11,7 +11,7 @@ import { useRecipesStore } from '@/store/useRecipesStore';
 import { useShoppingStore } from '@/store/useShoppingStore';
 import { useTheme } from '@/theme/ThemeContext';
 import { CATEGORY_LABELS, DIFFICULTY_LABELS } from '@/utils/categories';
-import { resolveImageUri } from '@/utils/photoStorage';
+import { recipeImageSource } from '@/utils/recipeImage';
 import { formatQuantity, scaleQuantity } from '@/utils/scaleQuantity';
 
 type Props = {
@@ -78,29 +78,16 @@ export default function RecipeDetailScreen({ recipeId }: Props) {
     );
   };
 
-  const imageUri = resolveImageUri(recipe.image);
   const servings = Math.min(MAX_SERVINGS, Math.max(MIN_SERVINGS, chosenServings ?? recipe.servings));
 
   return (
     <ScrollView contentContainerStyle={{ padding: spacing.md, gap: spacing.sm }}>
-      {imageUri !== null ? (
-        <Image source={{ uri: imageUri }} style={{ height: 180, borderRadius: radius.lg }} resizeMode="cover" />
-      ) : (
-        <View
-          style={{
-            height: 180,
-            borderRadius: radius.lg,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: colors.surface,
-          }}
-        >
-          {/* TODO : image par défaut du catalogue (le champ image est un nom de fichier). */}
-          <Text variant="title" color="primary" style={{ fontSize: 64, lineHeight: 72 }}>
-            {recipe.title.charAt(0)}
-          </Text>
-        </View>
-      )}
+      <Image
+        source={recipeImageSource(recipe.image)}
+        style={{ height: 180, borderRadius: radius.lg }}
+        resizeMode="cover"
+        accessibilityIgnoresInvertColors
+      />
 
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Text variant="title" style={{ flex: 1 }}>

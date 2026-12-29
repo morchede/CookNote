@@ -3,7 +3,7 @@ import { Badge, Text } from '@/components/atoms';
 import { useTheme } from '@/theme/ThemeContext';
 import type { Difficulty, Recipe } from '@/types';
 import { CATEGORY_LABELS, DIFFICULTY_LABELS } from '@/utils/categories';
-import { resolveImageUri } from '@/utils/photoStorage';
+import { recipeImageSource } from '@/utils/recipeImage';
 
 type Props = {
   recipe: Recipe;
@@ -19,7 +19,6 @@ const DIFFICULTY_TONES: Record<Difficulty, 'success' | 'warning' | 'danger'> = {
 export default function RecipeCard({ recipe, onPress }: Props) {
   const { theme } = useTheme();
   const { colors, radius, spacing } = theme;
-  const imageUri = resolveImageUri(recipe.image);
 
   return (
     <Pressable
@@ -37,25 +36,12 @@ export default function RecipeCard({ recipe, onPress }: Props) {
         opacity: pressed ? 0.85 : 1,
       })}
     >
-      {imageUri !== null ? (
-        <Image source={{ uri: imageUri }} style={{ width: 80, height: 80, borderRadius: radius.md }} resizeMode="cover" />
-      ) : (
-        <View
-          style={{
-            width: 80,
-            height: 80,
-            borderRadius: radius.md,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: colors.background,
-          }}
-        >
-          {/* TODO : image par défaut du catalogue (le champ image est un nom de fichier). */}
-          <Text variant="title" color="primary">
-            {recipe.title.charAt(0)}
-          </Text>
-        </View>
-      )}
+      <Image
+        source={recipeImageSource(recipe.image)}
+        style={{ width: 80, height: 80, borderRadius: radius.md }}
+        resizeMode="cover"
+        accessibilityIgnoresInvertColors
+      />
       <View style={{ flex: 1, gap: spacing.xs, justifyContent: 'center' }}>
         <Text variant="subtitle" numberOfLines={2}>
           {recipe.title}

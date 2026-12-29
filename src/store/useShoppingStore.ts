@@ -16,6 +16,8 @@ export type ShoppingActions = {
    */
   addFromRecipe: (userId: string, recipe: Recipe, servings: number) => 'added' | 'updated';
   toggleItem: (userId: string, itemId: string) => void;
+  /** Coche ou décoche plusieurs articles d'un coup (ligne fusionnée du bonus X2). */
+  setItemsChecked: (userId: string, itemIds: readonly string[], checked: boolean) => void;
   /** Supprime les articles cochés. */
   removeChecked: (userId: string) => void;
   clearAll: (userId: string) => void;
@@ -63,6 +65,14 @@ export const useShoppingStore = create<ShoppingStore>()(
             [userId]: (state.itemsByUser[userId] ?? []).map((item) =>
               item.id === itemId ? { ...item, checked: !item.checked } : item,
             ),
+          },
+        })),
+
+      setItemsChecked: (userId, itemIds, checked) =>
+        set((state) => ({
+          itemsByUser: {
+            ...state.itemsByUser,
+            [userId]: (state.itemsByUser[userId] ?? []).map((item) => (itemIds.includes(item.id) ? { ...item, checked } : item)),
           },
         })),
 

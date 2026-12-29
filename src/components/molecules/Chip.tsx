@@ -25,7 +25,7 @@ export default function Chip({ label, active, onPress }: Props) {
         paddingHorizontal: spacing.md,
         borderRadius: radius.pill,
         borderWidth: 1,
-        borderColor: active ? colors.primary : colors.border,
+        borderColor: active ? colors.primary : 'transparent',
         backgroundColor: active ? colors.primary : colors.surface,
       }}
     >

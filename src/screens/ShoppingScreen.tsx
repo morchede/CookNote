@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
-import { Alert, SectionList, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Alert, SectionList, Switch, View } from 'react-native';
 import { Button, Text } from '@/components/atoms';
 import ShoppingRow from '@/components/molecules/ShoppingRow';
 import StateMessage from '@/components/molecules/StateMessage';
@@ -7,7 +7,8 @@ import { useCurrentUserId } from '@/hooks/useCurrentUserId';
 import { useShoppingProgress } from '@/hooks/useShoppingProgress';
 import { selectShoppingItems, useShoppingStore } from '@/store/useShoppingStore';
 import { useTheme } from '@/theme/ThemeContext';
-import { buildSections } from '@/utils/shoppingSections';
+import { mergeIdenticalItems } from '@/utils/mergeShoppingItems';
+import { buildSections, type ShoppingSection } from '@/utils/shoppingSections';
 
 export default function ShoppingScreen() {
   const { theme } = useTheme();
@@ -19,9 +20,32 @@ export default function ShoppingScreen() {
   const toggleItem = useShoppingStore((s) => s.toggleItem);
   const removeChecked = useShoppingStore((s) => s.removeChecked);
   const clearAll = useShoppingStore((s) => s.clearAll);
+  const setItemsChecked = useShoppingStore((s) => s.setItemsChecked);
 
-  // Sections recalculées seulement quand la liste change.
-  const sections = useMemo(() => buildSections(items), [items]);
+  // Bonus X2 : affichage fusionné (état local, jamais écrit dans un store).
+  const [merged, setMerged] = useState(false);
+
+  // Sections recalculées seulement quand la liste ou le mode d'affichage change.
+  const sections = useMemo<ShoppingSection[]>(() => {
+    if (!merged) return buildSections(items);
+    const lines = mergeIdenticalItems(items);
+    return [
+      {
+        recipeId: 'merged',
+        title: 'Tous les ingrédients',
+        // Une ligne fusionnée est affichée comme un article ; son id est la clé de regroupement.
+        data: lines.map((line) => ({
+          id: line.key,
+          recipeId: 'merged',
+          recipeTitle: line.recipeTitles.join(', '),
+          name: line.name,
+          quantity: line.quantity,
+          unit: line.unit,
+          checked: line.checked,
+        })),
+      },
+    ];
+  }, [items, merged]);
 
   if (userId === null) return null;
 
@@ -41,6 +65,16 @@ export default function ShoppingScreen() {
       { text: 'Tout vider', style: 'destructive', onPress: () => clearAll(userId) },
     ]);
 
+  const handleToggle = (itemId: string) => {
+    if (!merged) {
+      toggleItem(userId, itemId);
+      return;
+    }
+    // Ligne fusionnée : on coche (ou décoche) tous les articles qu'elle regroupe.
+    const line = mergeIdenticalItems(items).find((candidate) => candidate.key === itemId);
+    if (line) setItemsChecked(userId, line.itemIds, !line.checked);
+  };
+
   return (
     <View style={{ flex: 1 }}>
       <View style={{ padding: spacing.md, gap: spacing.sm }}>
@@ -59,6 +93,17 @@ export default function ShoppingScreen() {
         </View>
       </View>
 
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.md, minHeight: 48 }}>
+        <Text style={{ flex: 1 }}>Fusionner les ingrédients identiques</Text>
+        <Switch
+          accessibilityLabel="Fusionner les ingrédients identiques"
+          value={merged}
+          onValueChange={setMerged}
+          trackColor={{ false: colors.border, true: colors.primary }}
+          thumbColor={colors.background}
+        />
+      </View>
+
       <SectionList
         sections={sections}
         keyExtractor={(item) => item.id}
@@ -71,7 +116,7 @@ export default function ShoppingScreen() {
             </Text>
           </View>
         )}
-        renderItem={({ item }) => <ShoppingRow item={item} onToggle={(itemId) => toggleItem(userId, itemId)} />}
+        renderItem={({ item }) => <ShoppingRow item={item} onToggle={handleToggle} />}
       />
     </View>
   );
